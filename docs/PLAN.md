@@ -6,14 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 1 (Shell), in progress.
+- **Current phase:** 1 (Shell), in progress. All five streams are merged into `phase-1-shell`; everything passes on Willow, including captures of every theme and view.
 - **Branch:** `phase-1-shell`
-- **Next step:** five parallel streams, each on a sub-branch off `phase-1-shell`, then integration and a check on both machines:
-  - A, windows and modules (`phase-1/windows`): window manager, detach and dock, restore to screens, full screen, title bar, settings dialog, status bar.
-  - B, layout and reflow (`phase-1/layout`): resizable splits, tab groups, moving panels, folding to fit, panel focus, a table that drops columns by priority.
-  - C, commands (`phase-1/commands`): the command bar at the bottom, completion, history, running commands, help.
-  - D, data and charts (`phase-1/data`): Massive client with rate limit and cache, API key in the keychain, chart panel, derived lines, watchlist.
-  - E, themes and text size (`phase-1/themes`): light, colorblind and high-contrast themes, follow-the-OS, validated overlay palettes, text-size and reduced-motion behaviour.
+- **Next step:** CI on both systems, then the owner's hands-on checks: the Massive key and real charts on Willow; detach, restore, full screen and the Windows title bar on Kusanagi; keyboard behaviour of the command bar on both. Then merge Phase 1 to `main`.
 
 ### Log
 
@@ -27,6 +22,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Kusanagi passed `npm run self-test` (all three checks, subscription login included) and `npm run dev`. Added `engine-strict` so npm refuses the wrong Node version, after Kusanagi's first install ran under an older Node. Phase 0 complete and merged to `main`.
 - 2026-12-11: Phase 1 started. Owner approved the Bloomberg-like command style and asked for an always-visible settings button. Screens: Willow has one (MacBook Pro built-in display); Kusanagi has two, so detach and restore are tested there.
 - 2026-12-11: Owner chose the Glass cockpit direction, with the command bar at the bottom. Command grammar and parser written and tested; layout model, chart spec, app state and actions defined.
+- 2026-12-11: Shared foundations finished (state store and messaging, database layer, app skeleton, off-screen capture mode). Five streams built in parallel by agents in separate worktrees and merged: A windows and modules, B layout and reflow (own renderer, not dockview), C command bar, D Massive data, key storage, chart and watchlist, E four themes with validated chart colours. 96 tests. Nothing has yet run against Massive with a real key.
 
 ## Decisions
 
@@ -132,16 +128,16 @@ Each phase ends with something that runs on both macOS and Windows 11.
 ### Phase 1: Shell
 
 - [x] Three visual directions mocked up on the same Trade screen for the owner to choose from (Glass cockpit chosen, command bar at the bottom)
-- [ ] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
-- [ ] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems
-- [ ] App state held outside the windows, with each window subscribing to it (store and subscription done; multiple windows come with detach)
-- [ ] Dockable panel layout inside each module, saved per module, per view and per display arrangement
-- [ ] Text size presets (five steps) wired through the theme tokens, chart labels and panel minimum sizes
-- [ ] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
-- [ ] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
+- [x] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
+- [ ] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems (built and exercised off-screen; owner check on Kusanagi with two screens pending)
+- [x] App state held outside the windows, with each window subscribing to it
+- [x] Dockable panel layout inside each module, saved per module, per view and per display arrangement (moving panels between modules and closing panels are not built yet)
+- [x] Text size presets (five steps) wired through the theme tokens, chart labels and panel minimum sizes
+- [x] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
+- [x] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [x] Command grammar, parser and registry
-- [ ] Command bar (show or hide, history, completion)
-- [ ] Chart spec and renderer on Massive daily data
+- [ ] Command bar (show or hide, history, completion) (built; keyboard behaviour needs the owner's check on both machines)
+- [ ] Chart spec and renderer on Massive daily data (built and checked with synthetic data; needs the owner's Massive key on Willow)
 - [x] SQLite schema and migrations
 
 ### Phase 2: Tastytrade and live data
