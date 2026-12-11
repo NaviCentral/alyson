@@ -48,11 +48,12 @@ Do this once on each machine. After that, `git pull` and `npm ci` are enough.
    ```sh
    git clone https://github.com/NaviCentral/alyson.git
    cd alyson
+   git checkout phase-0-foundation
    fnm install
    npm ci
    ```
 
-   Until Phase 0 is merged, also run `git checkout phase-0-foundation`.
+   The `git checkout` line is only needed until Phase 0 is merged into `main`. `fnm install` reads the Node version from `.nvmrc`, which `main` does not have yet.
 
 2. Sign in to Claude Code on the machine once, with your Claude subscription. The app uses that login; it does not need an API key. If `ANTHROPIC_API_KEY` is set in your environment the app ignores it.
 

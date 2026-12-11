@@ -24,6 +24,8 @@ Read [docs/PLAN.md](docs/PLAN.md) before doing anything. Its Status section says
 
 Development moves between machines and between macOS and Windows 11. Nothing outside the repo travels, including Claude's local memory, so:
 
+The development machines are **Willow** (macOS, Apple silicon) and **Kusanagi** (Windows 11, x64). Name the machine in Log entries in `docs/PLAN.md` when it matters, for example when something was verified on only one of them.
+
 A working session is one sitting of development on one machine, usually one Claude Code conversation. It is unrelated to a trading session, which `docs/PLAN.md` defines.
 
 - When a task is finished, tick its checkbox in `docs/PLAN.md` in the same commit as the work.

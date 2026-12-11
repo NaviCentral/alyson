@@ -8,7 +8,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 0 (Foundation), in progress. Everything passes on the Mac, and CI is green on macOS and Windows.
 - **Branch:** `phase-0-foundation`
-- **Next step:** on the Windows machine, the owner follows the README setup, runs `npm run self-test` and `npm run dev`, and reports the result. Then merge Phase 0 to `main`.
+- **Next step:** on Kusanagi (the Windows machine), the owner follows the README setup, runs `npm run self-test` and `npm run dev`, and reports the result. Then merge Phase 0 to `main`.
 
 ### Log
 
@@ -18,7 +18,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner decisions: five text size presets; window minimum settled at a 1920 x 1080 screen's usable area.
 - 2026-12-11: Owner decisions: modules detachable to separate screens; full screen supported; visual style is modern with character, not minimalist.
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
-- 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on the Mac in development and in the installed app. First CI run green on both systems: the installed Windows app passes the SQLite and Claude runtime checks.
+- 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on Willow (the Mac) in development and in the installed app. First CI run green on both systems: the installed Windows app passes the SQLite and Claude runtime checks.
 
 ## Decisions
 
@@ -107,7 +107,7 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 0: Foundation
 
-The remaining items need the owner's Windows machine, because CI has no Claude login and no one to look at the window.
+The remaining items need Kusanagi, the owner's Windows machine, because CI has no Claude login and no one to look at the window.
 
 - [x] Node version pinned (`.nvmrc` and `engines`), npm as the package manager, lockfile committed
 - [ ] Electron, TypeScript and React scaffold that opens a window on both operating systems (Mac done)
@@ -115,9 +115,9 @@ The remaining items need the owner's Windows machine, because CI has no Claude l
 - [x] Installer builds: `.dmg` for macOS on Apple silicon (arm64) and `.exe` for Windows on x64
 - [x] GitHub Actions matrix (macOS and Windows): typecheck, lint, format check and tests, then build the installers, self-test the installed app and keep the installers as run artifacts, on every push
 - [x] ESLint, Prettier and `.editorconfig`
-- [ ] `npm run dev`, `npm run check`, `npm run dist` and `npm run self-test` behave the same on both operating systems (Mac done; `check` and `dist` pass in Windows CI; `dev` and `self-test` pending on the Windows machine)
+- [ ] `npm run dev`, `npm run check`, `npm run dist` and `npm run self-test` behave the same on both operating systems (Mac done; `check` and `dist` pass in Windows CI; `dev` and `self-test` pending on Kusanagi)
 - [x] README documents how to set up a new workspace from a fresh clone
-- [ ] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems (Mac done, development and installed app; the Windows runtime starts in CI; the login is pending on the Windows machine)
+- [ ] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems (Mac done, development and installed app; the Windows runtime starts in CI; the login is pending on Kusanagi)
 
 ### Phase 1: Shell
 
