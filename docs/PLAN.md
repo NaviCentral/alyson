@@ -6,9 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 0 (Foundation), not started.
+- **Current phase:** 0 (Foundation), in progress. Everything passes on the Mac, including the installed app.
 - **Branch:** `phase-0-foundation`
-- **Next step:** scaffold the Electron app and get the CI matrix green on macOS and Windows.
+- **Next step:** get the first CI run green on macOS and Windows, then the owner runs `npm run self-test` on the Windows machine.
 
 ### Log
 
@@ -18,6 +18,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner decisions: five text size presets; window minimum settled at a 1920 x 1080 screen's usable area.
 - 2026-12-11: Owner decisions: modules detachable to separate screens; full screen supported; visual style is modern with character, not minimalist.
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
+- 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on the Mac in development and in the installed app. CI workflow written.
 
 ## Decisions
 
@@ -38,10 +39,14 @@ This file is the source of truth for what has been decided and how far the build
 
 ### Stack
 
-- Electron, TypeScript, React.
+- Electron 45 (bundles Node 24.23 and Chromium 156), TypeScript, React 19.
+- Build tools: `electron-vite` 6 for development builds, `electron-builder` 26 for installers. npm, with the lockfile committed.
+- Developer Node: 26 LTS, pinned in `.nvmrc` and installed through fnm on both machines.
 - TradingView Lightweight Charts.
-- SQLite (one file) through `better-sqlite3`.
+- SQLite (one file) through Node's built-in `node:sqlite`, run in a utility process because its API is synchronous. It is compiled into Electron 45 (SQLite 3.54.1), so there is no native module to build on either system. `better-sqlite3` is the fallback if `node:sqlite` ever falls short.
+- Claude Agent SDK runs in the same utility process. Its bundled Claude Code binary is unpacked from the app archive at install time; the code passes its path to the SDK and strips `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from its environment so the subscription login is always used. That binary makes the installer about 256 MB.
 - Secrets in the OS keychain through Electron `safeStorage`. Secrets are never written to the repo or to exports.
+- Installers are unsigned. The Mac app carries an ad-hoc signature, so a downloaded build can be opened with "Open Anyway".
 
 ### Core design
 
@@ -102,15 +107,17 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 0: Foundation
 
-- [ ] Node version pinned (`.nvmrc` and `engines`), npm as the package manager, lockfile committed
-- [ ] Electron, TypeScript and React scaffold that opens an empty window on both operating systems
-- [ ] `better-sqlite3` loads in the packaged app on both operating systems
-- [ ] Installer builds: `.dmg` for macOS on Apple silicon (arm64) and `.exe` for Windows on x64
-- [ ] GitHub Actions matrix (macOS and Windows): typecheck, lint and tests on every push; installers built as artifacts on `main`
-- [ ] ESLint, Prettier and `.editorconfig`
-- [ ] `npm run dev`, `npm test` and `npm run dist` behave the same on both operating systems
-- [ ] README documents how to set up a new workspace from a fresh clone
-- [ ] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems
+Items marked "Mac done" still need the Windows run (CI, then by hand on the Windows machine).
+
+- [x] Node version pinned (`.nvmrc` and `engines`), npm as the package manager, lockfile committed
+- [ ] Electron, TypeScript and React scaffold that opens a window on both operating systems (Mac done)
+- [ ] SQLite works in the packaged app on both operating systems (Mac done)
+- [ ] Installer builds: `.dmg` for macOS on Apple silicon (arm64) and `.exe` for Windows on x64 (Mac done)
+- [ ] GitHub Actions matrix (macOS and Windows): typecheck, lint, format check and tests, then build the installers, self-test the installed app and keep the installers as run artifacts, on every push (written, first run pending)
+- [x] ESLint, Prettier and `.editorconfig`
+- [ ] `npm run dev`, `npm run check`, `npm run dist` and `npm run self-test` behave the same on both operating systems (Mac done)
+- [x] README documents how to set up a new workspace from a fresh clone
+- [ ] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems (Mac done, development and installed app)
 
 ### Phase 1: Shell
 

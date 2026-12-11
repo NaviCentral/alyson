@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run check
+
+      - run: npm run dist
+
+      # CI has no Claude login, so the login check is skipped; it is run by hand on each machine.
+      - run: npm run self-test:packaged -- --skip-login
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: alyson-${{ runner.os }}
+          path: |
+            release/*/*.dmg
+            release/*/*-setup.exe
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,42 @@
+appId: app.alyson.station
+productName: Alyson
+directories:
+  buildResources: build
+  output: release/${version}
+files:
+  - '!**/.vscode/*'
+  - '!src/*'
+  - '!docs/*'
+  - '!scripts/*'
+  - '!.github/*'
+  - '!electron.vite.config.{js,ts,mjs,cjs}'
+  - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,.editorconfig,.nvmrc,CHANGELOG.md,README.md,CLAUDE.md,newsSources.txt}'
+  - '!{.env,.env.*,.npmrc}'
+  - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+asarUnpack:
+  - resources/**
+  - node_modules/@anthropic-ai/claude-agent-sdk-*/**
+npmRebuild: false
+publish: null
+mac:
+  target:
+    - target: dmg
+      arch: arm64
+  category: public.app-category.finance
+  # Ad-hoc signature: no developer certificate, but a downloaded build can be opened with
+  # "Open Anyway" instead of being reported as damaged.
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+dmg:
+  artifactName: ${name}-${version}-mac-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch: x64
+  executableName: Alyson
+nsis:
+  artifactName: ${name}-${version}-win-${arch}-setup.${ext}
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: always

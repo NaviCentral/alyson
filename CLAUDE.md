@@ -6,6 +6,20 @@ A personal desktop trading station for stocks, ETFs and options, built with Elec
 
 Read [docs/PLAN.md](docs/PLAN.md) before doing anything. Its Status section says which phase is in progress and what the next step is. Its Decisions section is settled; ask before going against it.
 
+## Commands
+
+- `npm run check` runs typecheck, lint, format check and tests, as CI does. Run it before committing.
+- `npm run self-test` checks SQLite, the bundled Claude Code runtime and the subscription login. `npm run dist` then `npm run self-test:packaged` does the same against the installed app.
+- If `node` is not found, load fnm first: `eval "$(fnm env --shell zsh)"` on macOS.
+
+## Layout
+
+- `src/main`: Electron main process. Windows, IPC, and starting the background processes.
+- `src/workers`: utility processes for work that must not block any window (database, Claude, later broker streams and feeds).
+- `src/preload`: the narrow API exposed to the renderer. The renderer is sandboxed and has no Node access.
+- `src/renderer`: the React UI.
+- `src/shared`: types and constants used by more than one of the above.
+
 ## Keeping progress in the repo
 
 Development moves between machines and between macOS and Windows 11. Nothing outside the repo travels, including Claude's local memory, so:

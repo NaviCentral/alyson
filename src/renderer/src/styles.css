@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #12151c;
+  color: #e6e9ef;
+}
+
+body {
+  margin: 0;
+}
+
+.checks {
+  max-width: 900px;
+  margin: 64px auto;
+  padding: 0 32px;
+}
+
+.checks h1 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.subtitle {
+  margin: 4px 0 32px;
+  color: #8a93a6;
+}
+
+.checks ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 220px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #1b2029;
+  border-left: 4px solid #3a4250;
+}
+
+.checks li.ok {
+  border-left-color: #3fb27f;
+}
+
+.checks li.fail {
+  border-left-color: #e5534b;
+}
+
+.checks li.running {
+  border-left-color: #d6a73b;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.detail {
+  color: #b5bccb;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.checks button {
+  padding: 6px 14px;
+  border: 1px solid #3a4250;
+  border-radius: 6px;
+  background: #242a35;
+  color: inherit;
+  cursor: pointer;
+}
+
+.checks button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

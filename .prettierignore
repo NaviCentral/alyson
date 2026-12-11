@@ -1,0 +1,9 @@
+out
+dist
+release
+coverage
+package-lock.json
+tsconfig.json
+tsconfig.*.json
+*.md
+newsSources.txt
