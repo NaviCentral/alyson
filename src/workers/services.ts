@@ -8,6 +8,7 @@ import type {
 } from '../shared/services'
 import { runCheck } from './checks'
 import { loadState, openDatabase, saveState } from './db'
+import { getWindowPlacement, saveWindowPlacement } from './windowBounds'
 
 const dataDir = process.argv[2]
 
@@ -23,7 +24,10 @@ type Handlers = {
 const handlers: Handlers = {
   check: (name) => runCheck(name, dataDir),
   loadState: (displayKey) => loadState(db(), displayKey),
-  saveState: (state) => saveState(db(), state)
+  saveState: (state) => saveState(db(), state),
+  getWindowPlacement: (displayKey, windowId) => getWindowPlacement(db(), displayKey, windowId),
+  saveWindowPlacement: (displayKey, windowId, placement) =>
+    saveWindowPlacement(db(), displayKey, windowId, placement)
 }
 
 process.parentPort.on('message', async ({ data }: { data: ServiceRequest }) => {
