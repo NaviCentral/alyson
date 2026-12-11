@@ -11,6 +11,10 @@ body,
   height: 100%;
 }
 
+html {
+  scrollbar-color: var(--border-strong) transparent;
+}
+
 body {
   background: var(--bg);
   color: var(--text-1);
@@ -20,10 +24,22 @@ body {
   overflow: hidden;
 }
 
+/* Text inherits a computed colour, so a theme shown inside another (a settings preview) resets it. */
+[data-theme] [data-theme] {
+  color: var(--text-1);
+}
+
 button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+}
+
+/* Zero specificity, so a component's own focus style wins. */
+:where(button, input, select, textarea, a, [tabindex]):focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 1px;
+  box-shadow: var(--focus-ring);
 }
 
 .num {
@@ -39,8 +55,13 @@ button {
   gap: 0.7rem;
 }
 
+/* Transitions follow --motion, which tokens.css sets to 0 under this query; animations cannot. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --motion: 0ms;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
