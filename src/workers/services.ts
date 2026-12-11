@@ -8,9 +8,9 @@ import type {
   ServiceResponse
 } from '../shared/services'
 import { DailyBarsService, getWatchlist } from './bars'
+import { Massive } from './massive'
 import { runCheck } from './checks'
 import { loadState, openDatabase, saveState } from './db'
-import { Massive } from './massive'
 
 const dataDir = process.argv[2]
 
@@ -29,12 +29,13 @@ type Handlers = {
 }
 
 const handlers: Handlers = {
-  check: (name) => runCheck(name, dataDir),
-  loadState: (displayKey) => loadState(db(), displayKey),
-  saveState: (state) => saveState(db(), state),
   setMassiveKey: (key) => dailyBars.setKey(key),
   getDailyBars: (symbol, range, options) => dailyBars.get(symbol, range, options),
-  getWatchlist: () => getWatchlist(db())
+  getWatchlist: () => getWatchlist(db()),
+
+  check: (name) => runCheck(name, dataDir),
+  loadState: (displayKey) => loadState(db(), displayKey),
+  saveState: (state) => saveState(db(), state)
 }
 
 process.parentPort.on('message', async ({ data }: { data: ServiceRequest }) => {

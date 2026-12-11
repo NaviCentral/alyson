@@ -4,13 +4,14 @@ import type { DailyBars, DailyBarsOptions, DailyBarsUpdate } from './market'
 import type { AppState } from './state'
 
 export interface ServiceMethods {
-  check(name: CheckName): CheckResult
-  loadState(displayKey: string): Partial<AppState> | null
-  saveState(state: AppState): void
   // The decrypted key lives only in the main process and in the worker's memory.
   setMassiveKey(key: string | null): void
   getDailyBars(symbol: string, range: Range, options: DailyBarsOptions): DailyBars
   getWatchlist(): string[]
+
+  check(name: CheckName): CheckResult
+  loadState(displayKey: string): Partial<AppState> | null
+  saveState(state: AppState): void
 }
 
 // Sent by the services worker without a request, such as a background fetch finishing.

@@ -109,11 +109,16 @@ export class Massive {
     job.onState(state)
   }
 
+  // A job leaves the queue only once a request can go, so an urgent one added meanwhile goes first.
   private async run(): Promise<void> {
     if (this.running) return
     this.running = true
-    while (this.queue.length) {
-      const job = this.queue.shift()!
+    for (;;) {
+      for (let wait = this.wait(); wait > 0 && this.queue.length; wait = this.wait()) {
+        await this.deps.sleep(wait)
+      }
+      const job = this.queue.shift()
+      if (!job) break
       try {
         job.resolve(await this.execute(job))
       } catch (error) {
@@ -121,6 +126,13 @@ export class Massive {
       }
     }
     this.running = false
+  }
+
+  // Milliseconds until the rate window has room for another request.
+  private wait(): number {
+    const now = this.deps.now()
+    this.sent = this.sent.filter((at) => now - at < this.rate.perMs)
+    return this.sent.length < this.rate.requests ? 0 : this.sent[0] + this.rate.perMs - now
   }
 
   private async execute(job: Job): Promise<MassiveBar[]> {
@@ -136,17 +148,12 @@ export class Massive {
   }
 
   private async slot(job: Job): Promise<void> {
-    for (;;) {
-      const now = this.deps.now()
-      this.sent = this.sent.filter((at) => now - at < this.rate.perMs)
-      if (this.sent.length < this.rate.requests) {
-        this.sent.push(now)
-        this.setState(job, 'loading')
-        return
-      }
+    for (let wait = this.wait(); wait > 0; wait = this.wait()) {
       this.setState(job, 'queued')
-      await this.deps.sleep(this.sent[0] + this.rate.perMs - now)
+      await this.deps.sleep(wait)
     }
+    this.sent.push(this.deps.now())
+    this.setState(job, 'loading')
   }
 
   private async request(url: string, job: Job): Promise<AggregatesBody> {
