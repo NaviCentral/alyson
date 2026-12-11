@@ -55,6 +55,7 @@ function hitTest(x: number, y: number, panel: Panel, layoutKey: LayoutKey): Hit 
   const head = under.closest('.panel-head')
   if (head) {
     const tabs = [...head.querySelectorAll<HTMLElement>('[data-panel-id]')]
+    if (tabs.length === 1 && tabs[0].dataset.panelId === panel.id) return null
     const before = tabs.find((t) => {
       const r = t.getBoundingClientRect()
       return x < r.left + r.width / 2
