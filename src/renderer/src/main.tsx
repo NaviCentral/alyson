@@ -1,5 +1,6 @@
 import './styles.css'
 import './ui'
+import './settings/DataSection'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
