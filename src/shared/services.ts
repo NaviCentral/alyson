@@ -1,6 +1,6 @@
 import type { Range } from './chart'
-import type { CheckName, CheckResult } from './checks'
 import type { DailyBars, DailyBarsOptions, DailyBarsUpdate } from './market'
+import type { CheckName, CheckResult } from './checks'
 import type { AppState } from './state'
 
 export interface ServiceMethods {
