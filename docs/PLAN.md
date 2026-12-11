@@ -8,7 +8,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 1 (Shell), in progress.
 - **Branch:** `phase-1-shell`
-- **Next step:** owner picks a visual direction from the mock-ups in `design/mockups/`; meanwhile, write the shared foundations (state, layout model, command grammar, chart spec, schema).
+- **Next step:** finish the shared foundations (state store and messaging, database schema), then fan out the four parallel streams.
 
 ### Log
 
@@ -21,6 +21,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on Willow (the Mac) in development and in the installed app. First CI run green on both systems: the installed Windows app passes the SQLite and Claude runtime checks.
 - 2026-12-11: Kusanagi passed `npm run self-test` (all three checks, subscription login included) and `npm run dev`. Added `engine-strict` so npm refuses the wrong Node version, after Kusanagi's first install ran under an older Node. Phase 0 complete and merged to `main`.
 - 2026-12-11: Phase 1 started. Owner approved the Bloomberg-like command style and asked for an always-visible settings button. Screens: Willow has one (MacBook Pro built-in display); Kusanagi has two, so detach and restore are tested there.
+- 2026-12-11: Owner chose the Glass cockpit direction, with the command bar at the bottom. Command grammar and parser written and tested; layout model, chart spec, app state and actions defined.
 
 ## Decisions
 
@@ -75,7 +76,8 @@ This file is the source of truth for what has been decided and how far the build
   - Flair goes into the frame around the data: layered surfaces with soft shadows and rounded corners, accent colour and gradients, a distinctive typeface for headings, drawn icons, and short transitions for docking, module switching and alerts.
   - Data areas stay clean. Charts, chains and tables put readability first, and numbers use a legible typeface with fixed-width digits.
   - Flair never costs responsiveness. Animate only transform and opacity, keep transitions under about 200 ms, put no blur or animation over regions that update with live data, and hold 60 frames per second while quotes stream. Honour the operating system's reduce-motion setting. The high-contrast theme drops decorative effects.
-  - The exact look is chosen from mock-ups in phase 1, not decided in this file.
+  - **Chosen direction: Glass cockpit** (owner, 2026-12-11), from the mock-ups in `design/mockups/` (direction 1). Deep navy layered surfaces, a blue-to-violet gradient accent, rounded panels with soft shadows, Space Grotesk headings, Inter for the interface and DM Mono for numbers. The other two directions stay in the mock-up file for reference.
+  - The command bar sits at the bottom of the window, above the status bar (owner's choice).
 - **Text size.** Five presets and no free-form value: smallest, small, normal, bigger, biggest. Starting values are 85%, 92%, 100%, 112% and 125%, to be tuned in phase 1. The preset scales text everywhere, including chart labels, along with the row heights and padding that depend on it; it does not scale chart geometry or line weights. Smallest usable panel sizes are measured in text units, so larger text folds panels into tabs sooner and nothing is clipped. The choice is set from settings or a command and is saved per display arrangement.
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
 - **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
@@ -122,7 +124,7 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 1: Shell
 
-- [ ] Three visual directions mocked up on the same Trade screen for the owner to choose from
+- [x] Three visual directions mocked up on the same Trade screen for the owner to choose from (Glass cockpit chosen, command bar at the bottom)
 - [ ] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
 - [ ] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems
 - [ ] App state held outside the windows, with each window subscribing to it
