@@ -13,13 +13,25 @@ export function openDatabase(file: string): DatabaseSync {
   return db
 }
 
-function getSetting(db: DatabaseSync, key: string): unknown {
+export function transaction<T>(db: DatabaseSync, fn: () => T): T {
+  db.exec('BEGIN')
+  try {
+    const result = fn()
+    db.exec('COMMIT')
+    return result
+  } catch (error) {
+    db.exec('ROLLBACK')
+    throw error
+  }
+}
+
+export function getSetting(db: DatabaseSync, key: string): unknown {
   const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
     { value: string } | undefined
   return row ? JSON.parse(row.value) : undefined
 }
 
-function setSetting(db: DatabaseSync, key: string, value: unknown): void {
+export function setSetting(db: DatabaseSync, key: string, value: unknown): void {
   db.prepare(
     `INSERT INTO settings (key, value) VALUES (?, ?)
      ON CONFLICT(key) DO UPDATE SET value = excluded.value,

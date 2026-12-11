@@ -3,6 +3,7 @@ import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { CHECK_NAMES, type CheckName, type CheckResult } from '../shared/checks'
 import type { Action } from '../shared/state'
 import { capture, captureRequested } from './capture'
+import { startMarketData } from './market'
 import { call, stopServices } from './services'
 import { dispatch, flushStore, getState, loadStore, subscribe } from './store'
 import { broadcast, openWindow, windowIdFor } from './windows'
@@ -41,6 +42,7 @@ app.whenReady().then(async () => {
     return
   }
   registerIpc()
+  startMarketData()
   if (capturing) {
     void capture()
     return
