@@ -14,6 +14,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - 2026-12-11: Scoping finished. Plan written. No application code yet.
 - 2026-12-11: Owner added `newsSources.txt` as the starting list of news outlets for phase 6.
+- 2026-12-11: Owner decisions: overlaid-session charts, Trade and Study modules with single or side-by-side views, reflow rules, 1920 x 1080 design baseline, Windows machine is x64.
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
 
 ## Decisions
@@ -30,7 +31,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - The app calls Claude through the Claude Agent SDK (TypeScript) using the local Claude subscription login, not API credits. Settings keep an API-key option as a fallback.
 - Development sessions use Opus at xhigh effort.
-- In the app, the research window and the briefings use Opus at high effort. The command bar uses a faster model to translate text into commands; this is a trial, and the model is chosen in phase 3.
+- In the app, the Study module's research conversation and the briefings use Opus at high effort. The command bar uses a faster model to translate text into commands; this is a trial, and the model is chosen in phase 3.
 - Claude is never in the path of a keystroke, a quote update, an alert or a macro replay.
 
 ### Stack
@@ -45,7 +46,17 @@ This file is the source of truth for what has been decided and how far the build
 - **Command grammar.** Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel.
 - **Chart spec.** A chart is a small declarative spec: data (symbol, window), grouping (for example one series per trading day), derived lines (median, mean, VWAP, moving average, high/low band) and drawing style (candles or line). Keep the derived-line list short; readability comes before features.
 - **Overlaid sessions.** "The last N days overlaid" draws each trading session on top of the others on one time-of-day axis. Each session gets its own colour and opacity from the theme, with the most recent the strongest; candles in an overlay are not coloured by up or down, so direction is shown by hollow versus filled bodies. Derived lines such as the median across sessions at each time are drawn on top in a contrasting colour.
-- **Two ways to talk to it.** A one-line command bar that can be shown or hidden, and a separate research window for longer conversations whose results can be pinned to the layout or saved as macros.
+- **Two modules.** The app has a Trade module and a Study module, chosen from inside the app by a switcher, a keyboard shortcut or a command. They can be shown one at a time or side by side with a draggable divider.
+  - **Trade** is for quick reaction, for example at the market open: watchlists, live charts, chains, positions, order tickets and alerts. Nothing in it waits on Claude.
+  - **Study** is for research and building ideas: the research conversation on Opus at high effort, the chart builder, screens, news and briefings, the journal, and the library of macros and templates.
+  - Anything built in Study (a chart such as the five-day overlay, a screen, a command sequence) is saved as a macro or template and can then be run in Trade. A macro is a saved command sequence; a template is a saved chart spec or panel layout with the symbol left open.
+  - The command bar is shared by both modules and can be shown or hidden.
+- **Window and reflow.** Layouts are designed for 1920 x 1080 and larger; smaller sizes get no dedicated design. Rules:
+  - Panels are sized as proportions of their module, so resizing the window or dragging the divider keeps the arrangement.
+  - Each panel type has a smallest usable size. When a resize would push a panel below it, lower-priority panels fold into tabs; panels are never squeezed until unreadable and text never shrinks automatically.
+  - Tables drop their lowest-priority columns before anything else gives way. Charts redraw to their container and thin out axis labels as they narrow.
+  - Each module keeps one saved layout for full-window use and one for side-by-side use, because half the width needs a different arrangement.
+  - Layouts are saved per display arrangement, so moving between machines or monitors restores the layout that fits.
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
 - **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
 - **Themes.** Every colour is a named token. Built-in themes: dark, light, colorblind (deuteranopia; blue and orange candles, hollow versus filled bodies) and high-contrast. Custom themes are stored in SQLite and travel with exports.
@@ -82,7 +93,7 @@ Each phase ends with something that runs on both macOS and Windows 11.
 - [ ] Node version pinned (`.nvmrc` and `engines`), npm as the package manager, lockfile committed
 - [ ] Electron, TypeScript and React scaffold that opens an empty window on both operating systems
 - [ ] `better-sqlite3` loads in the packaged app on both operating systems
-- [ ] Installer builds: `.dmg` for macOS and `.exe` for Windows
+- [ ] Installer builds: `.dmg` for macOS on Apple silicon (arm64) and `.exe` for Windows on x64
 - [ ] GitHub Actions matrix (macOS and Windows): typecheck, lint and tests on every push; installers built as artifacts on `main`
 - [ ] ESLint, Prettier and `.editorconfig`
 - [ ] `npm run dev`, `npm test` and `npm run dist` behave the same on both operating systems
@@ -91,7 +102,9 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 1: Shell
 
-- [ ] Dockable panel layout, saved and restored
+- [ ] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
+- [ ] Dockable panel layout inside each module, saved per module, per view and per display arrangement
+- [ ] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
 - [ ] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [ ] Command grammar, parser and registry
 - [ ] Command bar (show or hide, history, completion)
@@ -111,7 +124,9 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 - [ ] Free-form text translated to commands by the faster model
 - [ ] Macros: save, name, parameters, replay
-- [ ] Research window on Opus at high effort, with pin-to-layout and save-as-macro
+- [ ] Study module: research conversation on Opus at high effort, with results saved as macros or templates
+- [ ] Study module: chart builder and the macro and template library
+- [ ] Macros and templates built in Study run in Trade
 
 ### Phase 4: Execution
 
@@ -160,5 +175,6 @@ These can only be done by the account holder.
 
 ## Open questions
 
-- Is the Windows 11 machine x64 or ARM64? This affects native modules and the Agent SDK's bundled binary.
+- Window minimum: the development Mac's built-in display is about 1728 x 1117 points at its default scaling, narrower than 1920. Until the owner says otherwise, 1920 x 1080 is the design baseline and the enforced minimum is the smaller of 1920 x 1080 and the display's usable area.
+- Should a module be detachable into its own window for a second monitor? Not planned yet.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
