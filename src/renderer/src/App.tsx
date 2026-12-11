@@ -1,4 +1,5 @@
 import { CommandBar } from './command/CommandBar'
+import { CommandLayer } from './command/CommandLayer'
 import { ModuleHost } from './shell/ModuleHost'
 import { StatusBar } from './shell/StatusBar'
 import { TitleBar } from './shell/TitleBar'
@@ -14,6 +15,7 @@ function App(): React.JSX.Element {
       <ModuleHost />
       {window.commandBar && <CommandBar />}
       <StatusBar />
+      <CommandLayer />
     </div>
   )
 }

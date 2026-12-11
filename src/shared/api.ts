@@ -8,6 +8,8 @@ export interface AlysonApi {
   connect(): Promise<{ windowId: WindowId; state: AppState }>
   onState(listener: (state: AppState) => void): () => void
   dispatch(action: Action): void
+  addHistory(text: string): void
+  recentHistory(limit: number): Promise<string[]>
   // Requests for window-local UI from the main process (capture mode, menus).
   onUi(listener: (request: UiRequest) => void): () => void
 }

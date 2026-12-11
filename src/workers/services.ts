@@ -8,6 +8,7 @@ import type {
 } from '../shared/services'
 import { runCheck } from './checks'
 import { loadState, openDatabase, saveState } from './db'
+import { addHistory, recentHistory } from './history'
 
 const dataDir = process.argv[2]
 
@@ -23,7 +24,9 @@ type Handlers = {
 const handlers: Handlers = {
   check: (name) => runCheck(name, dataDir),
   loadState: (displayKey) => loadState(db(), displayKey),
-  saveState: (state) => saveState(db(), state)
+  saveState: (state) => saveState(db(), state),
+  addHistory: (text) => addHistory(db(), text),
+  recentHistory: (limit) => recentHistory(db(), limit)
 }
 
 process.parentPort.on('message', async ({ data }: { data: ServiceRequest }) => {

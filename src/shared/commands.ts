@@ -25,9 +25,17 @@ export interface Outcome {
 type Value = string | number | boolean
 type Args = Record<string, Value>
 
-interface ArgSpec {
+export interface ArgValue {
+  token: string
+  aliases?: string[]
+  about: string
+}
+
+export interface ArgSpec {
   name: string
   required?: boolean
+  // What completion offers and help lists.
+  values: ArgValue[]
   // Returns the parsed value, or undefined if the token is not this argument.
   parse(token: string): Value | undefined
 }
@@ -39,6 +47,7 @@ export interface CommandSpec {
   takesSymbol: boolean
   summary: string
   args: ArgSpec[]
+  example: string
   describe(symbol: string | null, args: Args): string
   run(symbol: string | null, args: Args, ctx: CommandContext): Outcome
 }
@@ -56,42 +65,59 @@ const describeRange = (r: string): string => {
   return `${n} ${unit}${n === 1 ? '' : 's'}`
 }
 
-const oneOf =
-  <T extends string>(map: Record<string, T>) =>
-  (token: string): T | undefined =>
-    map[token]
-
-const THEMES = oneOf<ThemeChoice>({
-  DARK: 'dark',
-  LIGHT: 'light',
-  COLORBLIND: 'colorblind',
-  CB: 'colorblind',
-  'HIGH-CONTRAST': 'high-contrast',
-  HIGHCONTRAST: 'high-contrast',
-  HC: 'high-contrast',
-  SYSTEM: 'system',
-  AUTO: 'system'
-})
-
-const MODULE_NAMES = oneOf<ModuleId>({ TRADE: 'trade', STUDY: 'study' })
-
-const TEXT_STEPS: Record<string, TextSize | '+' | '-'> = {
-  '+': '+',
-  '-': '-',
-  ...Object.fromEntries(TEXT_SIZES.map((s) => [s.toUpperCase(), s]))
+// The first token for each value is the one completion and help show; later ones are aliases.
+function oneOf<T extends string>(
+  name: string,
+  map: Record<string, T>,
+  about: Partial<Record<T, string>> = {}
+): ArgSpec {
+  const values = new Map<T, ArgValue>()
+  for (const [token, value] of Object.entries(map)) {
+    const known = values.get(value)
+    if (known) known.aliases = [...(known.aliases ?? []), token]
+    else values.set(value, { token, about: about[value] ?? value.replace('-', ' ') })
+  }
+  return { name, values: [...values.values()], parse: (token) => map[token] }
 }
+
+const theme = oneOf<ThemeChoice>(
+  'theme',
+  {
+    DARK: 'dark',
+    LIGHT: 'light',
+    COLORBLIND: 'colorblind',
+    CB: 'colorblind',
+    'HIGH-CONTRAST': 'high-contrast',
+    HIGHCONTRAST: 'high-contrast',
+    HC: 'high-contrast',
+    SYSTEM: 'system',
+    AUTO: 'system'
+  },
+  { system: 'follow the system' }
+)
+
+const textSize = oneOf<TextSize | '+' | '-'>(
+  'size',
+  { '+': '+', '-': '-', ...Object.fromEntries(TEXT_SIZES.map((s) => [s.toUpperCase(), s])) },
+  { '+': 'one step bigger', '-': 'one step smaller' }
+)
 
 const range: ArgSpec = {
   name: 'range',
+  values: RANGES.map((r) => ({ token: r, about: describeRange(r) })),
   parse: (t) => ((RANGES as readonly string[]).includes(t) ? t : undefined)
 }
 
-const style: ArgSpec = {
-  name: 'style',
-  parse: oneOf<ChartStyle>({ CANDLE: 'candle', CANDLES: 'candle', LINE: 'line' })
-}
+const style = oneOf<ChartStyle>(
+  'style',
+  { CANDLE: 'candle', CANDLES: 'candle', LINE: 'line' },
+  { candle: 'candlesticks' }
+)
 
-const module = (required = false): ArgSpec => ({ name: 'module', required, parse: MODULE_NAMES })
+const module = (required = false): ArgSpec => ({
+  ...oneOf<ModuleId>('module', { TRADE: 'trade', STUDY: 'study' }),
+  required
+})
 
 const focus = (symbol: string | null, ctx: CommandContext): Action[] =>
   symbol ? [{ type: 'focusSymbol', window: ctx.window, symbol }] : []
@@ -107,6 +133,7 @@ export const FOCUS: CommandSpec = {
   takesSymbol: true,
   summary: 'Focus a symbol',
   args: [],
+  example: 'AAPL',
   describe: (symbol) => `Focus ${symbol}`,
   run: (symbol, _, ctx) => ({ actions: focus(symbol, ctx) })
 }
@@ -116,8 +143,9 @@ export const COMMANDS: CommandSpec[] = [
     id: 'chart',
     codes: ['C', 'CHART', 'GP'],
     takesSymbol: true,
-    summary: 'Chart',
+    summary: 'Chart a symbol',
     args: [range, style],
+    example: 'AAPL C 6M',
     describe: (symbol, args) =>
       ['Chart', symbol, args.range && describeRange(String(args.range)), args.style]
         .filter(Boolean)
@@ -139,6 +167,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Show the Trade module',
     args: [],
+    example: 'TRADE',
     describe: () => 'Show Trade',
     run: (_, __, ctx) => ({ actions: showModule('trade', ctx) })
   },
@@ -148,6 +177,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Show the Study module',
     args: [],
+    example: 'STUDY',
     describe: () => 'Show Study',
     run: (_, __, ctx) => ({ actions: showModule('study', ctx) })
   },
@@ -158,11 +188,15 @@ export const COMMANDS: CommandSpec[] = [
     summary: 'Show Trade, Study, or both side by side',
     args: [
       {
-        name: 'view',
-        required: true,
-        parse: oneOf({ TRADE: 'trade', STUDY: 'study', SPLIT: 'split', BOTH: 'split' })
+        ...oneOf(
+          'view',
+          { TRADE: 'trade', STUDY: 'study', SPLIT: 'split', BOTH: 'split' },
+          { split: 'side by side' }
+        ),
+        required: true
       }
     ],
+    example: 'VIEW SPLIT',
     describe: (_, args) => (args.view === 'split' ? 'Side by side' : `Show ${args.view}`),
     run: (_, args, ctx) => ({
       actions:
@@ -177,6 +211,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Move a module into its own window',
     args: [module()],
+    example: 'DETACH STUDY',
     describe: (_, args) => `Detach ${args.module ?? 'this module'}`,
     run: (_, args, ctx) => ({
       actions: [
@@ -190,6 +225,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Put a detached module back in the main window',
     args: [module()],
+    example: 'DOCK STUDY',
     describe: (_, args) => `Dock ${args.module ?? 'this module'}`,
     run: (_, args, ctx) => ({
       actions: [{ type: 'dockModule', module: (args.module as ModuleId) ?? ctx.state.activeModule }]
@@ -201,6 +237,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Full screen on or off',
     args: [],
+    example: 'FULL',
     describe: () => 'Toggle full screen',
     run: (_, __, ctx) => ({
       actions: [{ type: 'setFullScreen', window: ctx.window, fullScreen: !ctx.state.fullScreen }]
@@ -211,7 +248,8 @@ export const COMMANDS: CommandSpec[] = [
     codes: ['THEME'],
     takesSymbol: false,
     summary: 'Change the theme',
-    args: [{ name: 'theme', required: true, parse: THEMES }],
+    args: [{ ...theme, required: true }],
+    example: 'THEME LIGHT',
     describe: (_, args) => `Theme ${args.theme}`,
     run: (_, args) => ({ actions: [{ type: 'setTheme', theme: args.theme as ThemeChoice }] })
   },
@@ -220,7 +258,8 @@ export const COMMANDS: CommandSpec[] = [
     codes: ['TEXT'],
     takesSymbol: false,
     summary: 'Change the text size',
-    args: [{ name: 'size', required: true, parse: (t) => TEXT_STEPS[t] }],
+    args: [{ ...textSize, required: true }],
+    example: 'TEXT +',
     describe: (_, args) =>
       args.size === '+' ? 'Bigger text' : args.size === '-' ? 'Smaller text' : `Text ${args.size}`,
     run: (_, args) => ({
@@ -237,6 +276,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Hide the command bar',
     args: [],
+    example: 'BAR',
     describe: () => 'Hide the command bar',
     run: (_, __, ctx) => ({
       actions: [{ type: 'setCommandBar', window: ctx.window, visible: false }]
@@ -248,6 +288,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'Open settings',
     args: [],
+    example: 'SET',
     describe: () => 'Open settings',
     run: () => ({ actions: [], ui: 'settings' })
   },
@@ -257,6 +298,7 @@ export const COMMANDS: CommandSpec[] = [
     takesSymbol: false,
     summary: 'List commands',
     args: [],
+    example: 'HELP',
     describe: () => 'List commands',
     run: () => ({ actions: [], ui: 'help' })
   }
@@ -296,13 +338,20 @@ export type ParseResult =
   | { ok: true; command: CommandSpec; symbol: string | null; args: Args }
   | { ok: false; error: string }
 
-function parseArgs(command: CommandSpec, tokens: string[]): Args | string {
+// Each token fills the first argument that accepts it and is still empty.
+function assignArgs(command: CommandSpec, tokens: string[]): { args: Args; rejected?: string } {
   const args: Args = {}
   for (const token of tokens) {
     const spec = command.args.find((a) => !(a.name in args) && a.parse(token) !== undefined)
-    if (!spec) return `${command.codes[0]} does not understand "${token}"`
+    if (!spec) return { args, rejected: token }
     args[spec.name] = spec.parse(token)!
   }
+  return { args }
+}
+
+function parseArgs(command: CommandSpec, tokens: string[]): Args | string {
+  const { args, rejected } = assignArgs(command, tokens)
+  if (rejected !== undefined) return `${command.codes[0]} does not understand "${rejected}"`
   const missing = command.args.find((a) => a.required && !(a.name in args))
   return missing ? `${command.codes[0]} needs a ${missing.name}` : args
 }
@@ -340,4 +389,112 @@ export function parse(input: string): ParseResult {
 
   const args = parseArgs(command, rest)
   return typeof args === 'string' ? { ok: false, error: args } : { ok: true, command, symbol, args }
+}
+
+// The rules above, as the help sheet shows them. Every example must parse.
+export const GRAMMAR: { rule: string; example: string }[] = [
+  { rule: 'A symbol on its own focuses it', example: 'AAPL' },
+  { rule: 'Symbol first, then the command code', example: 'AAPL C 6M' },
+  { rule: 'Without a symbol, a command uses the focused one', example: 'C 1Y' },
+  { rule: 'A $ marks a symbol that is also a code', example: '$C C 1Y' },
+  { rule: 'Full words work too', example: 'AAPL chart 6 months' },
+  { rule: 'Upper or lower case', example: 'aapl c line' },
+  { rule: 'A trailing GO is ignored', example: 'AAPL C 6M GO' }
+]
+
+// Rows kept in command_history; also how many the command bar loads.
+export const HISTORY_LIMIT = 300
+
+export function recentSymbols(history: string[]): string[] {
+  const symbols = new Set<string>()
+  for (const text of history) {
+    const result = parse(text)
+    if (result.ok && result.symbol) symbols.add(result.symbol)
+  }
+  return [...symbols]
+}
+
+export interface Suggestion {
+  kind: 'symbol' | 'command' | 'value'
+  token: string
+  detail: string
+  // 'symbol', 'command', or the name of the argument the value is for.
+  tag: string
+  // Leading characters of token that the typed word matched, for highlighting.
+  matched: number
+  // The whole input once the suggestion is accepted.
+  text: string
+}
+
+const MAX_SUGGESTIONS = 12
+const MAX_SYMBOLS = 6
+
+// Suggestions for the word being typed at the end of the input, given what comes before it.
+export function complete(input: string, recentSymbols: string[]): Suggestion[] {
+  const start = input.search(/\S*$/)
+  const head = input.slice(0, start)
+  const word = input.slice(start).toUpperCase()
+  const before = tokenize(head)
+
+  const suggest = (
+    kind: Suggestion['kind'],
+    token: string,
+    detail: string,
+    tag: string
+  ): Suggestion => ({
+    kind,
+    token,
+    detail,
+    tag,
+    matched: token.startsWith(word) ? word.length : 0,
+    text: `${head}${token} `
+  })
+
+  const codes = (filter: (c: CommandSpec) => boolean): Suggestion[] =>
+    word.startsWith('$')
+      ? []
+      : COMMANDS.filter((c) => filter(c) && !c.codes.includes(word)).flatMap((c) => {
+          const code = c.codes.find((k) => k.startsWith(word))
+          return code ? [suggest('command', code, c.summary, 'command')] : []
+        })
+
+  const values = (command: CommandSpec, tokens: string[]): Suggestion[] => {
+    const { args, rejected } = assignArgs(command, tokens)
+    if (rejected !== undefined) return []
+    return command.args
+      .filter((a) => !(a.name in args))
+      .flatMap((a) =>
+        a.values
+          .filter(
+            (v) =>
+              a.parse(word) !== a.parse(v.token) &&
+              [v.token, ...(v.aliases ?? [])].some((t) => t.startsWith(word))
+          )
+          .map((v) => suggest('value', v.token, v.about, a.name))
+      )
+  }
+
+  let suggestions: Suggestion[]
+  const [first, second] = before
+  if (!first) {
+    if (!word) return []
+    const bare = word.replace(/^\$/, '')
+    const symbols = recentSymbols
+      .filter((s) => s.startsWith(bare))
+      .map((s) => (word.startsWith('$') || BY_CODE.has(s) ? `$${s}` : s))
+      .filter((token) => token !== word)
+      .slice(0, MAX_SYMBOLS)
+      .map((token) => suggest('symbol', token, 'Used recently', 'symbol'))
+    suggestions = [...symbols, ...codes(() => true)]
+  } else if (BY_CODE.has(first) && !BY_CODE.get(second)?.takesSymbol) {
+    suggestions = values(BY_CODE.get(first)!, before.slice(1))
+  } else if (!SYMBOL.test(first.replace(/^\$/, ''))) {
+    suggestions = []
+  } else if (!second) {
+    suggestions = codes((c) => c.takesSymbol)
+  } else {
+    const command = BY_CODE.get(second)
+    suggestions = command?.takesSymbol ? values(command, before.slice(2)) : []
+  }
+  return suggestions.slice(0, MAX_SUGGESTIONS)
 }

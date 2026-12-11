@@ -5,6 +5,8 @@ export interface ServiceMethods {
   check(name: CheckName): CheckResult
   loadState(displayKey: string): Partial<AppState> | null
   saveState(state: AppState): void
+  addHistory(text: string): void
+  recentHistory(limit: number): string[]
 }
 
 export type ServiceMethod = keyof ServiceMethods

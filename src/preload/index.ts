@@ -11,6 +11,8 @@ const api: AlysonApi = {
     return () => ipcRenderer.removeListener('state', handler)
   },
   dispatch: (action) => ipcRenderer.send('state:dispatch', action),
+  addHistory: (text) => ipcRenderer.send('history:add', text),
+  recentHistory: (limit) => ipcRenderer.invoke('history:recent', limit),
   onUi: (listener) => {
     const handler = (_: IpcRendererEvent, request: UiRequest): void => listener(request)
     ipcRenderer.on('ui', handler)

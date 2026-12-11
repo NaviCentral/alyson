@@ -1,0 +1,523 @@
+/* Command bar */
+
+.commandbar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  height: 3.15rem;
+  padding: 0 0.55rem 0 1.15rem;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  cursor: text;
+  transition:
+    border-color var(--motion) ease,
+    box-shadow var(--motion) ease;
+}
+
+.commandbar:focus-within {
+  border-color: color-mix(in srgb, var(--accent-solid) 55%, var(--border-strong));
+  box-shadow: var(--focus-ring), var(--shadow);
+}
+
+.commandbar.failed {
+  border-color: color-mix(in srgb, var(--critical) 65%, var(--border-strong));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--critical) 40%, transparent),
+    var(--shadow);
+}
+
+.commandbar kbd,
+.help-sheet kbd {
+  display: inline-block;
+  min-width: 1.7em;
+  padding: 0.22rem 0.36rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  box-shadow: inset 0 -1px 0 var(--border);
+  color: var(--text-2);
+  font: 500 0.79rem/1 var(--font-num);
+  text-align: center;
+}
+
+.cmd-prompt {
+  font: 600 1.45rem/1 var(--font-num);
+  background: var(--accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  translate: 0 -0.06em;
+}
+
+.cmd-input {
+  field-sizing: content;
+  flex: 0 1 auto;
+  min-width: 1ch;
+  padding: 0.2rem 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-1);
+  font: 500 1.15rem/1.2 var(--font-num);
+  letter-spacing: 0.01em;
+  caret-color: var(--accent-solid);
+}
+
+.cmd-input::placeholder {
+  color: var(--text-3);
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.cmd-hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-3);
+}
+
+.cmd-hint.warn,
+.cmd-hint.error,
+.cmd-hint.done {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.cmd-hint.warn::before,
+.cmd-hint.error::before {
+  content: '';
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.cmd-hint.warn {
+  color: color-mix(in srgb, var(--warning) 70%, var(--text-3));
+}
+
+.cmd-hint.error {
+  color: var(--critical);
+}
+
+.cmd-hint.done {
+  color: var(--good);
+  animation: cmd-done 2.4s ease-in forwards;
+}
+
+.cmd-hint.done::before {
+  content: '✓';
+  font-weight: 700;
+}
+
+.cmd-spacer {
+  flex: 1 1 0;
+}
+
+.cmd-keys {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.45rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.cmd-keys span {
+  margin-left: 0.15rem;
+}
+
+button.cmd-keys {
+  cursor: pointer;
+  transition:
+    background-color var(--motion) ease,
+    color var(--motion) ease;
+}
+
+button.cmd-keys:hover {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+/* Suggestions, drawn upwards from the bar */
+
+.cmd-suggestions {
+  position: absolute;
+  left: 2.15rem;
+  bottom: calc(100% + 0.55rem);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  min-width: 26rem;
+  max-width: min(42rem, 80vw);
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  cursor: default;
+  animation: cmd-rise var(--motion) ease-out;
+}
+
+.commandbar:not(:focus-within) .cmd-suggestions {
+  display: none;
+}
+
+.cmd-suggestion {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: 1.2rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.cmd-suggestion:hover {
+  background: var(--surface-2);
+}
+
+.cmd-suggestion[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent-solid) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent-solid);
+}
+
+.cmd-token {
+  color: var(--text-1);
+  font: 500 1rem/1.35 var(--font-num);
+}
+
+.cmd-token mark {
+  background: none;
+  color: var(--accent-solid);
+}
+
+.cmd-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.cmd-tag {
+  color: var(--text-3);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cmd-suggestion.symbol .cmd-tag {
+  color: color-mix(in srgb, var(--accent-solid) 70%, var(--text-3));
+}
+
+/* Help sheet */
+
+.help-sheet {
+  width: min(86rem, calc(100vw - 4rem));
+  max-width: none;
+  max-height: calc(100vh - 4rem);
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--radius) + 4px);
+  background: var(--panel-bg);
+  color: var(--text-1);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  animation: help-in var(--motion) ease-out;
+}
+
+.help-sheet::backdrop {
+  background: color-mix(in srgb, var(--surface-0) 70%, transparent);
+}
+
+.help-frame {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 4rem);
+}
+
+.help-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 1.3rem 1.6rem 1.15rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.help-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font: 600 1.6rem/1.1 var(--font-head);
+}
+
+.help-head p {
+  margin: 0.4rem 0 0;
+  color: var(--text-2);
+}
+
+.help-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.8rem 0.45rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text-2);
+  transition:
+    color var(--motion) ease,
+    border-color var(--motion) ease;
+}
+
+.help-close:hover {
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+
+.help-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 23rem;
+  align-items: start;
+  gap: 1.6rem;
+  min-height: 0;
+  padding: 0.4rem 1.6rem 1.4rem;
+  overflow: auto;
+  outline: none;
+  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.help-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.help-table th {
+  padding: 0.75rem 0.8rem 0.6rem;
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-3);
+  font: 500 0.8rem/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.help-table td {
+  padding: 0.6rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.help-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.help-codes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.help-slot {
+  padding: 0.18rem 0.35rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: 4px;
+  color: var(--text-3);
+  font: 500 0.72rem/1 var(--font-num);
+  letter-spacing: 0.04em;
+}
+
+.help-code {
+  color: var(--accent-solid);
+  font: 600 1.05rem/1.2 var(--font-num);
+}
+
+.help-aliases {
+  color: var(--text-3);
+  font: 400 0.86rem/1.2 var(--font-num);
+}
+
+.help-summary {
+  color: var(--text-1);
+}
+
+.help-none {
+  color: var(--text-3);
+}
+
+.help-args {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.help-arg {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.help-arg-name {
+  color: var(--text-2);
+  font-size: 0.88rem;
+}
+
+.help-arg-name em {
+  display: block;
+  color: var(--text-3);
+  font-size: 0.76rem;
+  font-style: normal;
+}
+
+.help-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.help-values code {
+  padding: 0.24rem 0.4rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: 500 0.82rem/1 var(--font-num);
+}
+
+.help-values small {
+  color: var(--text-3);
+  font-size: inherit;
+}
+
+.help-example {
+  display: inline-block;
+  padding: 0.26rem 0.45rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font: 500 0.92rem/1.1 var(--font-num);
+  white-space: nowrap;
+}
+
+.help-outcome {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--text-3);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.help-outcome::before {
+  content: '→ ';
+}
+
+.help-side {
+  display: grid;
+  gap: 1.1rem;
+  padding-top: 0.6rem;
+}
+
+.help-side section {
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-0) 70%, transparent);
+}
+
+.help-side h3 {
+  margin: 0 0 0.6rem;
+  font: 600 1.1rem/1.1 var(--font-head);
+}
+
+.help-side dl {
+  margin: 0;
+}
+
+.help-rules div {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.help-rules div:first-child {
+  border-top: 0;
+  padding-top: 0.2rem;
+}
+
+.help-rules dt {
+  margin-bottom: 0.35rem;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.help-rules dd {
+  margin: 0;
+}
+
+.help-rules .help-outcome {
+  display: inline;
+  margin-left: 0.6rem;
+}
+
+.help-keys div {
+  display: grid;
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.38rem 0;
+}
+
+.help-keys dt {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.help-keys dd {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+@keyframes cmd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.3rem);
+  }
+}
+
+@keyframes help-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem) scale(0.985);
+  }
+}
+
+@keyframes cmd-done {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

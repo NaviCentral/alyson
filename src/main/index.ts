@@ -32,6 +32,10 @@ function registerIpc(): void {
   ipcMain.on('state:dispatch', (_, action: Action) => {
     if (typeof action?.type === 'string') dispatch(action)
   })
+  ipcMain.handle('history:recent', (_, limit: number) => call('recentHistory', limit))
+  ipcMain.on('history:add', (_, text: string) => {
+    if (typeof text === 'string') void call('addHistory', text).catch(console.error)
+  })
 }
 
 app.whenReady().then(async () => {
