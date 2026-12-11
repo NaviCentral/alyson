@@ -1,0 +1,81 @@
+import type { DatabaseSync } from 'node:sqlite'
+
+// Append only. Each entry moves the schema up one version; never edit one that has shipped.
+export const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE TABLE window_bounds (
+    display_key TEXT NOT NULL,
+    window_id TEXT NOT NULL,
+    bounds TEXT NOT NULL,
+    full_screen INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (display_key, window_id)
+  );
+
+  CREATE TABLE custom_themes (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    tokens TEXT NOT NULL
+  );
+
+  CREATE TABLE command_history (
+    id INTEGER PRIMARY KEY,
+    text TEXT NOT NULL,
+    ran_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  );
+
+  CREATE TABLE symbols (
+    symbol TEXT PRIMARY KEY,
+    name TEXT,
+    exchange TEXT,
+    type TEXT,
+    updated_at TEXT NOT NULL
+  );
+
+  CREATE TABLE daily_bars (
+    symbol TEXT NOT NULL,
+    date TEXT NOT NULL,
+    open REAL NOT NULL,
+    high REAL NOT NULL,
+    low REAL NOT NULL,
+    close REAL NOT NULL,
+    volume REAL NOT NULL,
+    PRIMARY KEY (symbol, date)
+  ) WITHOUT ROWID;
+
+  CREATE TABLE fetch_log (
+    source TEXT NOT NULL,
+    key TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    PRIMARY KEY (source, key)
+  );
+  `
+]
+
+export function migrate(db: DatabaseSync): number {
+  const { user_version: current } = db.prepare('PRAGMA user_version').get() as {
+    user_version: number
+  }
+  if (current > MIGRATIONS.length) {
+    throw new Error(
+      `The database is from a newer version of Alyson (schema ${current}, this version knows ${MIGRATIONS.length})`
+    )
+  }
+  for (let version = current; version < MIGRATIONS.length; version++) {
+    db.exec('BEGIN')
+    try {
+      db.exec(MIGRATIONS[version])
+      db.exec(`PRAGMA user_version = ${version + 1}`)
+      db.exec('COMMIT')
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
+  return MIGRATIONS.length
+}

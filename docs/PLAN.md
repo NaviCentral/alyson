@@ -8,7 +8,12 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 1 (Shell), in progress.
 - **Branch:** `phase-1-shell`
-- **Next step:** finish the shared foundations (state store and messaging, database schema), then fan out the four parallel streams.
+- **Next step:** five parallel streams, each on a sub-branch off `phase-1-shell`, then integration and a check on both machines:
+  - A, windows and modules (`phase-1/windows`): window manager, detach and dock, restore to screens, full screen, title bar, settings dialog, status bar.
+  - B, layout and reflow (`phase-1/layout`): resizable splits, tab groups, moving panels, folding to fit, panel focus, a table that drops columns by priority.
+  - C, commands (`phase-1/commands`): the command bar at the bottom, completion, history, running commands, help.
+  - D, data and charts (`phase-1/data`): Massive client with rate limit and cache, API key in the keychain, chart panel, derived lines, watchlist.
+  - E, themes and text size (`phase-1/themes`): light, colorblind and high-contrast themes, follow-the-OS, validated overlay palettes, text-size and reduced-motion behaviour.
 
 ### Log
 
@@ -127,15 +132,15 @@ Each phase ends with something that runs on both macOS and Windows 11.
 - [x] Three visual directions mocked up on the same Trade screen for the owner to choose from (Glass cockpit chosen, command bar at the bottom)
 - [ ] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
 - [ ] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems
-- [ ] App state held outside the windows, with each window subscribing to it
+- [ ] App state held outside the windows, with each window subscribing to it (store and subscription done; multiple windows come with detach)
 - [ ] Dockable panel layout inside each module, saved per module, per view and per display arrangement
 - [ ] Text size presets (five steps) wired through the theme tokens, chart labels and panel minimum sizes
 - [ ] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
 - [ ] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
-- [ ] Command grammar, parser and registry
+- [x] Command grammar, parser and registry
 - [ ] Command bar (show or hide, history, completion)
 - [ ] Chart spec and renderer on Massive daily data
-- [ ] SQLite schema and migrations
+- [x] SQLite schema and migrations
 
 ### Phase 2: Tastytrade and live data
 

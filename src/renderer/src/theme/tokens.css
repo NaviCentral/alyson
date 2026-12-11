@@ -1,0 +1,58 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource/dm-mono/400.css';
+@import '@fontsource/dm-mono/500.css';
+
+/* Every colour the app uses is a token here. Components never use raw colours.
+   Chart colours (--up, --down, --series-*) are validated per theme with the dataviz palette
+   validator against --surface-1; up candles are hollow, so direction never relies on colour. */
+
+:root {
+  --text-scale: 1;
+  font-size: calc(14px * var(--text-scale));
+
+  --font-head: 'Space Grotesk Variable', system-ui, sans-serif;
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  --font-num: 'DM Mono', ui-monospace, monospace;
+
+  --radius: 14px;
+  --radius-sm: 9px;
+  --gap: 12px;
+  --motion: 150ms;
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg:
+    radial-gradient(1200px 700px at 12% -10%, #16284a 0%, transparent 60%),
+    radial-gradient(900px 600px at 100% 110%, #1b1840 0%, transparent 55%), #070b14;
+  --surface-0: #0b1222;
+  --surface-1: #0f1729;
+  --surface-2: #16213a;
+  --surface-3: #1d2a48;
+  --panel-bg: linear-gradient(180deg, #121c32 0%, #0f1729 100%);
+  --border: rgba(122, 160, 255, 0.14);
+  --border-strong: rgba(122, 160, 255, 0.28);
+  --text-1: #e8eefc;
+  --text-2: #a3b3d3;
+  --text-3: #6f7fa0;
+  --accent: linear-gradient(135deg, #4c94ec, #7b5cf0);
+  --accent-solid: #5b8ff0;
+  --accent-ink: #ffffff;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --focus-ring: 0 0 0 1px rgba(91, 143, 240, 0.55), 0 0 28px rgba(91, 143, 240, 0.18);
+
+  --good: #3fb37a;
+  --warning: #d9a43a;
+  --critical: #ef5b5b;
+
+  --grid-line: rgba(140, 170, 230, 0.09);
+  --axis-text: #7f8fb0;
+  --crosshair: rgba(200, 215, 255, 0.45);
+  --volume: rgba(140, 165, 220, 0.3);
+  --up: #00b89a;
+  --down: #ec4764;
+  --series-1: #4c94ec;
+  --series-2: #d28f09;
+}

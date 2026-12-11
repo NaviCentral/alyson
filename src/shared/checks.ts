@@ -8,17 +8,3 @@ export interface CheckResult {
   detail: string
   ms: number
 }
-
-export interface ServiceRequest {
-  id: number
-  check: CheckName
-}
-
-export interface ServiceResponse {
-  id: number
-  result: CheckResult
-}
-
-export interface AlysonApi {
-  runCheck(name: CheckName): Promise<CheckResult>
-}

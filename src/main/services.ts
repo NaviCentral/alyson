@@ -1,35 +1,43 @@
 import { app, utilityProcess, type UtilityProcess } from 'electron'
 import servicesPath from '../workers/services?modulePath'
-import type { CheckName, CheckResult, ServiceResponse } from '../shared/checks'
+import type { ServiceMethod, ServiceMethods, ServiceResponse } from '../shared/services'
+
+interface Pending {
+  resolve(value: unknown): void
+  reject(error: Error): void
+}
 
 let worker: UtilityProcess | undefined
 let nextId = 0
-const pending = new Map<number, (result: CheckResult) => void>()
+const pending = new Map<number, Pending>()
 
 function services(): UtilityProcess {
   if (worker) return worker
   worker = utilityProcess.fork(servicesPath, [app.getPath('userData')], {
     serviceName: 'Alyson services'
   })
-  worker.on('message', ({ id, result }: ServiceResponse) => {
-    pending.get(id)?.(result)
-    pending.delete(id)
+  worker.on('message', (response: ServiceResponse) => {
+    const call = pending.get(response.id)
+    pending.delete(response.id)
+    if (response.ok) call?.resolve(response.value)
+    else call?.reject(new Error(response.error))
   })
   worker.on('exit', (code) => {
     worker = undefined
-    for (const [id, resolve] of pending) {
-      resolve({ name: 'sqlite', ok: false, detail: `Services process exited (${code})`, ms: 0 })
-      pending.delete(id)
-    }
+    for (const call of pending.values()) call.reject(new Error(`Services process exited (${code})`))
+    pending.clear()
   })
   return worker
 }
 
-export function runCheck(check: CheckName): Promise<CheckResult> {
+export function call<M extends ServiceMethod>(
+  method: M,
+  ...params: Parameters<ServiceMethods[M]>
+): Promise<ReturnType<ServiceMethods[M]>> {
   const id = nextId++
-  return new Promise((resolve) => {
-    pending.set(id, (result) => resolve({ ...result, name: check }))
-    services().postMessage({ id, check })
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve: resolve as (value: unknown) => void, reject })
+    services().postMessage({ id, method, params })
   })
 }
 

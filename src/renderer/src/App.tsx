@@ -1,61 +1,20 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CHECK_NAMES, type CheckName, type CheckResult } from '../../shared/checks'
-
-const LABELS: Record<CheckName, string> = {
-  sqlite: 'Local database',
-  'claude-binary': 'Claude Code runtime',
-  'claude-login': 'Claude subscription login'
-}
-
-// The login check sends a prompt, so it only runs when asked.
-const AUTO_CHECKS: CheckName[] = ['sqlite', 'claude-binary']
-
-type Entry = CheckResult | 'running' | undefined
-
-function stateOf(entry: Entry): string {
-  if (!entry) return 'idle'
-  if (entry === 'running') return 'running'
-  return entry.ok ? 'ok' : 'fail'
-}
+import { CommandBar } from './command/CommandBar'
+import { ModuleHost } from './shell/ModuleHost'
+import { StatusBar } from './shell/StatusBar'
+import { TitleBar } from './shell/TitleBar'
+import { useTheme } from './theme/useTheme'
+import { useWindow } from './store'
 
 function App(): React.JSX.Element {
-  const [results, setResults] = useState<Partial<Record<CheckName, Entry>>>(() =>
-    Object.fromEntries(AUTO_CHECKS.map((name) => [name, 'running']))
-  )
-
-  const execute = useCallback((name: CheckName) => {
-    window.api.runCheck(name).then((result) => setResults((r) => ({ ...r, [name]: result })))
-  }, [])
-
-  useEffect(() => AUTO_CHECKS.forEach(execute), [execute])
-
-  const run = (name: CheckName): void => {
-    setResults((r) => ({ ...r, [name]: 'running' }))
-    execute(name)
-  }
-
+  useTheme()
+  const window = useWindow()
   return (
-    <main className="checks">
-      <h1>Alyson</h1>
-      <p className="subtitle">Foundation checks</p>
-      <ul>
-        {CHECK_NAMES.map((name) => {
-          const entry = results[name]
-          const state = stateOf(entry)
-          return (
-            <li key={name} className={state}>
-              <span className="label">{LABELS[name]}</span>
-              <span className="detail">
-                {typeof entry === 'object' ? `${entry.detail} (${entry.ms} ms)` : state}
-              </span>
-              <button onClick={() => run(name)} disabled={state === 'running'}>
-                Run
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </main>
+    <div className="app">
+      <TitleBar />
+      <ModuleHost />
+      {window.commandBar && <CommandBar />}
+      <StatusBar />
+    </div>
   )
 }
 
