@@ -153,8 +153,11 @@ function onClose(id: WindowId): void {
 
 function manage(id: WindowId, window: BrowserWindow, placement: WindowPlacement): void {
   window.once('ready-to-show', () => {
-    if (placement.maximized) window.maximize()
-    else window.show()
+    // maximize() shows a window without focusing it, and a newly detached module should have focus.
+    if (placement.maximized) {
+      window.maximize()
+      window.focus()
+    } else window.show()
     if (placement.fullScreen) window.setFullScreen(true)
   })
   const save = (): void => schedulePlacementSave(id)
