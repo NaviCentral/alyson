@@ -1,0 +1,60 @@
+.data-table {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.data-table table {
+  width: 100%;
+  /* Separate borders, so the sticky header keeps its rule while rows scroll under it. */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.965rem;
+}
+
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.65rem 1.15rem;
+  text-align: left;
+  font: 500 0.82rem/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text-3);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table td {
+  padding: 0.57rem 1.15rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.data-table .numeric {
+  text-align: right;
+}
+
+.data-table tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+.data-table tbody tr.selected td {
+  background: color-mix(in srgb, var(--accent-solid) 12%, transparent);
+}
+
+.data-table tbody tr.selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-solid);
+}
+
+.data-table-empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
