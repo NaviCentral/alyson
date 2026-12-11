@@ -1,0 +1,430 @@
+/* Window frame: title bar, side-by-side modules and status bar (Glass cockpit). */
+
+.icon {
+  flex: none;
+  width: 1.43rem;
+  height: 1.43rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.titlebar :focus-visible,
+.statusbar :focus-visible,
+.split-divider:focus-visible,
+.settings-dialog :focus-visible {
+  outline: 2px solid var(--accent-solid);
+  outline-offset: 2px;
+}
+
+/* Segmented control with a sliding pill; set --index and --count on the control. */
+
+.segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius-sm) + 3px);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+}
+
+.segmented-pill {
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px - (var(--count) - 1) * 2px) / var(--count));
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-solid) 30%, transparent);
+  transform: translateX(calc(var(--index) * (100% + 2px)));
+  transition: transform var(--motion) cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+
+.segmented button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 0;
+  background: transparent;
+  padding: 0.5rem 1.14rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.segmented button:hover:not(:disabled) {
+  color: var(--text-1);
+}
+
+.segmented button.active {
+  color: var(--accent-ink);
+}
+
+.segmented button:disabled {
+  cursor: not-allowed;
+}
+
+.segmented.disabled {
+  opacity: 0.55;
+}
+
+/* Title bar */
+
+.titlebar {
+  container: titlebar / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 1.3rem;
+  height: 3.43rem;
+  min-width: 0;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.titlebar button,
+.titlebar nav,
+.market,
+.account {
+  -webkit-app-region: no-drag;
+}
+
+[data-fullscreen] .titlebar {
+  -webkit-app-region: no-drag;
+}
+
+/* Room for the OS window buttons drawn over the title bar. macOS hides its buttons in full
+   screen; Windows' caption buttons sit flush with the top edge, so the bar moves up to meet them. */
+[data-platform='darwin']:not([data-fullscreen]) .titlebar {
+  padding-left: 70px;
+}
+
+[data-platform='win32']:not([data-fullscreen]) .titlebar {
+  margin-top: -0.7rem;
+  padding-right: calc(
+    100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, calc(100vw - 138px)) - 0.3rem
+  );
+}
+
+.titlebar-spacer {
+  flex: 1;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font: 700 1.5rem/1 var(--font-head);
+  white-space: nowrap;
+}
+
+.brand-mark {
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0.36rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  fill: none;
+  stroke: var(--accent-ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-solid) 35%, transparent);
+}
+
+.segmented.modules button {
+  font: 600 1.07rem/1 var(--font-head);
+  padding: 0.64rem 1.57rem;
+}
+
+.segmented.modules button.elsewhere {
+  color: var(--text-3);
+}
+
+.segmented.modules button.elsewhere .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.segmented.views button {
+  padding: 0.43rem 0.71rem;
+}
+
+.market {
+  display: flex;
+  align-items: center;
+  gap: 0.64rem;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.clock {
+  color: var(--text-1);
+}
+
+.led {
+  flex: none;
+  width: 0.57rem;
+  height: 0.57rem;
+  border-radius: 50%;
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 22%, transparent);
+}
+
+.led.closed {
+  background: var(--text-3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-3) 22%, transparent);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.57rem;
+  min-width: 0;
+  padding: 0.5rem 0.86rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.account::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--text-3);
+}
+
+.account-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.icon-buttons {
+  display: flex;
+  gap: 0.43rem;
+}
+
+.icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.57rem;
+  height: 2.7rem;
+  min-width: 2.7rem;
+  padding: 0 0.64rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.icon-button:hover:not(:disabled, [aria-disabled='true']) {
+  color: var(--text-1);
+  border-color: var(--border-strong);
+}
+
+.icon-button:disabled,
+.icon-button[aria-disabled='true'] {
+  cursor: default;
+  color: var(--text-3);
+}
+
+.icon-button:disabled .icon {
+  opacity: 0.55;
+}
+
+.icon-button[aria-pressed='true'] {
+  color: var(--accent-solid);
+  border-color: var(--border-strong);
+}
+
+.settings-button {
+  padding: 0 1rem 0 0.8rem;
+  color: var(--text-1);
+}
+
+/* A narrow window or a large text size drops the placeholders first. */
+@container titlebar (max-width: 86rem) {
+  .account {
+    display: none;
+  }
+}
+
+@container titlebar (max-width: 74rem) {
+  .market > span:not(.led, .clock) {
+    display: none;
+  }
+}
+
+/* Side by side */
+
+.module-split {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.module-split.dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+/* Charts and tables under the pointer must not react while the divider moves. */
+.module-split.dragging .module-pane {
+  pointer-events: none;
+}
+
+.module-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  flex: var(--split) 1 0%;
+}
+
+.split-divider + .module-pane {
+  flex: calc(1 - var(--split)) 1 0%;
+}
+
+.module-pane > .workspace {
+  flex: 1;
+  min-height: 0;
+}
+
+.module-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.3rem;
+  font: 600 0.8rem/1 var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.module-pane-mark {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+
+.module-pane.active .module-pane-head {
+  color: var(--text-1);
+}
+
+.module-pane.active .module-pane-mark {
+  background: var(--accent);
+}
+
+.split-divider {
+  position: relative;
+  flex: 0 0 0.9rem;
+  display: grid;
+  place-items: center;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 999px;
+}
+
+.split-divider::before {
+  content: '';
+  position: absolute;
+  top: 1.6rem;
+  bottom: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--border);
+}
+
+.split-grip {
+  position: relative;
+  width: 0.36rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: transform var(--motion) ease;
+}
+
+.split-divider:hover .split-grip,
+.split-divider:focus-visible .split-grip,
+.module-split.dragging .split-grip {
+  background: var(--accent-solid);
+  transform: scaleY(1.5);
+}
+
+/* Status bar */
+
+/* Always the last row, so it stays put whether or not the command bar above it is shown. */
+.statusbar {
+  grid-row: -2;
+  display: flex;
+  align-items: center;
+  gap: 1.57rem;
+  height: 2.3rem;
+  min-width: 0;
+  color: var(--text-3);
+  font-size: 0.857rem;
+  white-space: nowrap;
+}
+
+.status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+button.status-item:hover {
+  color: var(--text-2);
+}
+
+.status-item strong {
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.status-spacer {
+  flex: 1;
+}
+
+.statusbar .command-hint {
+  padding: 0.2rem 0.6rem 0.2rem 0.3rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-0);
+  color: var(--text-2);
+}
+
+.statusbar .machine {
+  color: var(--text-2);
+}
+
+.keycap {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.22em 0.4em;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 0.78rem/1 var(--font-num);
+  text-align: center;
+}

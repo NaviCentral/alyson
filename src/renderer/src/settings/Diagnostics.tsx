@@ -18,6 +18,13 @@ function stateOf(entry: Entry): string {
   return entry.ok ? 'ok' : 'fail'
 }
 
+const STATE_TEXT: Record<string, string> = {
+  idle: 'Not run',
+  running: 'Checking…',
+  ok: 'Working',
+  fail: 'Failed'
+}
+
 export function Diagnostics(): React.JSX.Element {
   const [results, setResults] = useState<Partial<Record<CheckName, Entry>>>(() =>
     Object.fromEntries(AUTO_CHECKS.map((name) => [name, 'running']))
@@ -35,26 +42,36 @@ export function Diagnostics(): React.JSX.Element {
   }
 
   return (
-    <main className="checks">
-      <h1>Alyson</h1>
-      <p className="subtitle">Foundation checks</p>
-      <ul>
+    <fieldset className="setting">
+      <legend>Foundation checks</legend>
+      <ul className="checks">
         {CHECK_NAMES.map((name) => {
           const entry = results[name]
           const state = stateOf(entry)
           return (
-            <li key={name} className={state}>
-              <span className="label">{LABELS[name]}</span>
-              <span className="detail">
-                {typeof entry === 'object' ? `${entry.detail} (${entry.ms} ms)` : state}
+            <li key={name} className={`check ${state}`}>
+              <span className="check-led" aria-hidden="true" />
+              <span className="check-label">
+                <strong>{LABELS[name]}</strong>
+                <span>
+                  {typeof entry === 'object'
+                    ? `${entry.detail} (${entry.ms} ms)`
+                    : name === 'claude-login' &&
+                      'Sends one short prompt using the subscription, so it runs only when asked'}
+                </span>
               </span>
-              <button onClick={() => run(name)} disabled={state === 'running'}>
+              <span className="check-state">{STATE_TEXT[state]}</span>
+              <button
+                className="setting-button"
+                onClick={() => run(name)}
+                disabled={state === 'running'}
+              >
                 Run
               </button>
             </li>
           )
         })}
       </ul>
-    </main>
+    </fieldset>
   )
 }
