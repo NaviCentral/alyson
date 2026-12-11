@@ -24,7 +24,7 @@ This file is the source of truth for what has been decided and how far the build
 - No long backtesting or model building. Suggestions come from rule-based screens plus Claude's reasoning over current data, shown with sources and logged with their outcomes.
 - Trading style is a mix of intraday, swing, and options income or position trades.
 - Full order execution, including multi-leg options and macros that trade. Every order stops at a manual confirmation.
-- The GitHub repo is public during development so that CI on macOS and Windows is free, and goes private again before the app is used for live trading.
+- The GitHub repo is public during development so that CI on macOS and Windows is free, and goes private again before the app is used for live trading. The owner has accepted that the plan's details are visible while it is public. The whole project stays in git, identical locally and on GitHub; nothing is split out into untracked files except secrets and build output.
 
 ### Claude
 
@@ -44,6 +44,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Command grammar.** Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel.
 - **Chart spec.** A chart is a small declarative spec: data (symbol, window), grouping (for example one series per trading day), derived lines (median, mean, VWAP, moving average, high/low band) and drawing style (candles or line). Keep the derived-line list short; readability comes before features.
+- **Overlaid sessions.** "The last N days overlaid" draws each trading session on top of the others on one time-of-day axis. Each session gets its own colour and opacity from the theme, with the most recent the strongest; candles in an overlay are not coloured by up or down, so direction is shown by hollow versus filled bodies. Derived lines such as the median across sessions at each time are drawn on top in a contrasting colour.
 - **Two ways to talk to it.** A one-line command bar that can be shown or hidden, and a separate research window for longer conversations whose results can be pinned to the layout or saved as macros.
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
 - **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
@@ -91,7 +92,7 @@ Each phase ends with something that runs on both macOS and Windows 11.
 ### Phase 1: Shell
 
 - [ ] Dockable panel layout, saved and restored
-- [ ] Theme tokens and the four built-in themes, plus follow-the-OS option
+- [ ] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [ ] Command grammar, parser and registry
 - [ ] Command bar (show or hide, history, completion)
 - [ ] Chart spec and renderer on Massive daily data
@@ -161,4 +162,3 @@ These can only be done by the account holder.
 
 - Is the Windows 11 machine x64 or ARM64? This affects native modules and the Agent SDK's bundled binary.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
-- Chart example ("candle chart for the last 5 days overlaid, with the median as a line"): confirm it means the last five trading sessions drawn on top of each other on one time-of-day axis, with the median across those days at each time as a line. The alternative is one continuous five-day chart with a median price line.

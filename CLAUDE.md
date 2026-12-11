@@ -15,6 +15,7 @@ A working session is one sitting of development on one machine, usually one Clau
 - When a task is finished, tick its checkbox in `docs/PLAN.md` in the same commit as the work.
 - At the end of a working session, update the Status section, add a dated line to the Log, then commit and push, even if the phase is unfinished.
 - Record new decisions and open questions in `docs/PLAN.md` when they are made.
+- Keep the repo whole: every project file is tracked and pushed, so local and GitHub match. Only secrets and build output stay out of git.
 - Work on one branch per phase (`phase-0-foundation`, `phase-1-shell`, and so on). Merge to `main` when the phase's checklist is done and CI is green on both operating systems.
 - Create sub-branches off the phase branch only when the work needs them, for example for parallel tasks. Merge them back into the phase branch and delete them.
 
