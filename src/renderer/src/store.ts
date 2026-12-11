@@ -34,6 +34,11 @@ export function currentWindowId(): WindowId {
   return windowId
 }
 
+// For event handlers that need the state at the moment they run, without re-rendering on it.
+export function getState(): AppState {
+  return state
+}
+
 export function dispatch(action: Action): void {
   window.api.dispatch(action)
 }
