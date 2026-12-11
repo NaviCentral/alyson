@@ -6,9 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 0 (Foundation), in progress. Everything passes on the Mac, and CI is green on macOS and Windows.
-- **Branch:** `phase-0-foundation`
-- **Next step:** on Kusanagi (the Windows machine), the owner follows the README setup, runs `npm run self-test` and `npm run dev`, and reports the result. Then merge Phase 0 to `main`.
+- **Current phase:** 0 (Foundation) is complete and merged to `main`. Phase 1 (Shell) is next.
+- **Branch:** `main`. Phase 1 work goes on `phase-1-shell`.
+- **Next step:** start Phase 1 with the three visual-direction mock-ups for the owner to choose from.
 
 ### Log
 
@@ -19,6 +19,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner decisions: modules detachable to separate screens; full screen supported; visual style is modern with character, not minimalist.
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
 - 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on Willow (the Mac) in development and in the installed app. First CI run green on both systems: the installed Windows app passes the SQLite and Claude runtime checks.
+- 2026-12-11: Kusanagi passed `npm run self-test` (all three checks, subscription login included) and `npm run dev`. Added `engine-strict` so npm refuses the wrong Node version, after Kusanagi's first install ran under an older Node. Phase 0 complete and merged to `main`.
 
 ## Decisions
 
@@ -107,17 +108,15 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 0: Foundation
 
-The remaining items need Kusanagi, the owner's Windows machine, because CI has no Claude login and no one to look at the window.
-
 - [x] Node version pinned (`.nvmrc` and `engines`), npm as the package manager, lockfile committed
-- [ ] Electron, TypeScript and React scaffold that opens a window on both operating systems (Mac done)
+- [x] Electron, TypeScript and React scaffold that opens a window on both operating systems
 - [x] SQLite works in the packaged app on both operating systems
 - [x] Installer builds: `.dmg` for macOS on Apple silicon (arm64) and `.exe` for Windows on x64
 - [x] GitHub Actions matrix (macOS and Windows): typecheck, lint, format check and tests, then build the installers, self-test the installed app and keep the installers as run artifacts, on every push
 - [x] ESLint, Prettier and `.editorconfig`
-- [ ] `npm run dev`, `npm run check`, `npm run dist` and `npm run self-test` behave the same on both operating systems (Mac done; `check` and `dist` pass in Windows CI; `dev` and `self-test` pending on Kusanagi)
+- [x] `npm run dev`, `npm run check`, `npm run dist` and `npm run self-test` behave the same on both operating systems
 - [x] README documents how to set up a new workspace from a fresh clone
-- [ ] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems (Mac done, development and installed app; the Windows runtime starts in CI; the login is pending on Kusanagi)
+- [x] Agent SDK smoke test: one prompt answered through the local subscription login on both operating systems
 
 ### Phase 1: Shell
 
@@ -199,4 +198,5 @@ These can only be done by the account holder.
 ## Open questions
 
 - ESLint 9 is deprecated, but ESLint 10 has to wait until `eslint-plugin-react` supports it (7.37.5 does not).
+- `npm audit` reports 12 findings (11 moderate, 1 high, `tar`), all in `electron-builder`'s own dependencies, which run only while building installers. None ship in the app (`npm audit --omit=dev` is clean). The `tar` fix needs `tar` 8, which `electron-builder` 26 does not accept. Recheck when `electron-builder` 27 is stable.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
