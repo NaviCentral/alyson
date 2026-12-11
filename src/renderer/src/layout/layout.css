@@ -119,6 +119,8 @@ body.resizing-column * {
   background: var(--panel-bg);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
+  /* Inherited, so scrolling areas inside panels match the theme on every system. */
+  scrollbar-color: var(--surface-3) transparent;
 }
 
 /* The focus ring sits on its own layer so it can fade in without repainting the panel. */

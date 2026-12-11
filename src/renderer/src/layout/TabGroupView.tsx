@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { minSize, type FitTabs } from '../../../shared/fit'
 import { PANEL_SPECS, type Panel } from '../../../shared/layout'
 import type { LayoutKey, ModuleId } from '../../../shared/state'
-import { PANELS } from '../panels/registry'
+import { PANELS, type PanelProps } from '../panels/registry'
 import { currentWindowId, dispatch, useWindow } from '../store'
 import { useLayout } from './context'
 import { registerDropTarget, startTabDrag, type GroupDrop } from './drag'
@@ -172,6 +172,15 @@ function TabStrip({
   )
 }
 
+// A group re-renders on every frame of a window resize; its panel only when the panel changes.
+const PanelContent = memo(function PanelContent({
+  panel,
+  layoutKey
+}: PanelProps): React.JSX.Element {
+  const Component = PANELS[panel.type]
+  return <Component panel={panel} layoutKey={layoutKey} />
+})
+
 export function TabGroupView({ node }: { node: FitTabs }): React.JSX.Element {
   const { layoutKey, saved, emPx, gap, commit } = useLayout()
   const win = useWindow()
@@ -241,8 +250,8 @@ export function TabGroupView({ node }: { node: FitTabs }): React.JSX.Element {
 
   const split = (edge: Edge): void => commit(movePanel(saved, shown.id, { group: anchor, edge }))
   const single = node.panels.length === 1
-  const Component = PANELS[shown.type]
   const focused = focusKey === `${layoutKey}/${shown.id}`
+  const slots = useMemo(() => ({ sub, actions }), [sub, actions])
 
   return (
     <section
@@ -269,8 +278,8 @@ export function TabGroupView({ node }: { node: FitTabs }): React.JSX.Element {
         />
       </header>
       <div className="panel-body" role="tabpanel">
-        <PanelSlots slots={{ sub, actions }}>
-          <Component key={shown.id} panel={shown} layoutKey={layoutKey} />
+        <PanelSlots slots={slots}>
+          <PanelContent key={shown.id} panel={shown} layoutKey={layoutKey} />
         </PanelSlots>
       </div>
     </section>
