@@ -51,7 +51,7 @@ function signal<T>(initial: T): Signal<T> {
 
 // The header shares one row with the tab strip, so as the panel narrows it drops, in order, the
 // legend (the readout names the lines too), the style buttons and the change. Widths are in em.
-const FOLDS = [78, 58, 46]
+const FOLDS = [72, 54, 44]
 
 function useFold(element: RefObject<HTMLElement | null>): number {
   const textSize = useAppState((s) => s.textSize)
@@ -216,7 +216,7 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
   )
   const [hover] = useState(() => signal<number | null>(null))
   const root = useRef<HTMLDivElement>(null)
-  const fold = useFold(root)
+  const width = useFold(root)
 
   const update = (chart: Partial<ChartSpec>): void =>
     dispatch({ type: 'updateChart', key: layoutKey, panelId: panel.id, chart })
@@ -230,6 +230,8 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
       : null
   const status = result && describeStatus(result.status)
   const empty = !symbol || (result !== undefined && bars.length === 0)
+  // A status chip takes the legend's room.
+  const fold = width + (status && last ? 1 : 0)
 
   return (
     <div className="chart-panel" ref={root}>
