@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parse } from './commands'
+import { COMMANDS, FOCUS, GRAMMAR, complete, parse } from './commands'
 
 describe('parse', () => {
   it.each([
@@ -35,5 +35,46 @@ describe('parse', () => {
     const result = parse(input)
     expect(result.ok).toBe(false)
     expect(!result.ok && result.error).toContain(message)
+  })
+})
+
+describe('complete', () => {
+  const recent = ['AAPL', 'C', 'CRM', 'AMZN']
+  const ranges = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '2Y', '5Y']
+
+  it.each([
+    ['', []],
+    ['A', ['AAPL', 'AMZN']],
+    ['$A', ['$AAPL', '$AMZN']],
+    ['C', ['$C', 'CRM']],
+    ['th', ['THEME']],
+    ['AAPL ', ['C']],
+    ['AAPL C ', [...ranges, 'CANDLE', 'LINE']],
+    ['aapl c 6m ', ['CANDLE', 'LINE']],
+    ['AAPL chart 6 months l', ['LINE']],
+    ['C C ', [...ranges, 'CANDLE', 'LINE']],
+    ['THEME h', ['HIGH-CONTRAST']],
+    ['THEME HIGHC', ['HIGH-CONTRAST']],
+    ['THEME HC', []],
+    ['AAPL THEME ', []],
+    ['C 7X ', []]
+  ])('%j', (input, tokens) => {
+    expect(complete(input, recent).map((s) => s.token)).toEqual(tokens)
+  })
+
+  it('replaces the word being typed and leaves room for the next', () => {
+    expect(complete('aapl c 6', recent)[0].text).toBe('aapl c 6M ')
+    expect(complete('C', recent)[0].text).toBe('$C ')
+  })
+})
+
+describe('help', () => {
+  it.each([FOCUS, ...COMMANDS].map((c) => [c.example, c.id]))('example %s runs %s', (text, id) => {
+    const result = parse(text)
+    expect(result.ok && result.command.id).toBe(id)
+  })
+
+  it.each(GRAMMAR.map((g) => g.example))('grammar example %s parses', (text) => {
+    expect(parse(text).ok).toBe(true)
   })
 })
