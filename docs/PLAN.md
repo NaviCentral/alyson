@@ -6,9 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 0 (Foundation) is complete and merged to `main`. Phase 1 (Shell) is next.
-- **Branch:** `main`. Phase 1 work goes on `phase-1-shell`.
-- **Next step:** start Phase 1 with the three visual-direction mock-ups for the owner to choose from.
+- **Current phase:** 1 (Shell), in progress.
+- **Branch:** `phase-1-shell`
+- **Next step:** owner picks a visual direction from the mock-ups in `design/mockups/`; meanwhile, write the shared foundations (state, layout model, command grammar, chart spec, schema).
 
 ### Log
 
@@ -20,6 +20,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
 - 2026-12-11: Phase 0 started on Opus. Scaffolded from the electron-vite React and TypeScript template. Switched SQLite to Node's built-in `node:sqlite`. Added a `--self-test` mode that checks SQLite, the bundled Claude Code runtime and the subscription login. All three pass on Willow (the Mac) in development and in the installed app. First CI run green on both systems: the installed Windows app passes the SQLite and Claude runtime checks.
 - 2026-12-11: Kusanagi passed `npm run self-test` (all three checks, subscription login included) and `npm run dev`. Added `engine-strict` so npm refuses the wrong Node version, after Kusanagi's first install ran under an older Node. Phase 0 complete and merged to `main`.
+- 2026-12-11: Phase 1 started. Owner approved the Bloomberg-like command style and asked for an always-visible settings button. Screens: Willow has one (MacBook Pro built-in display); Kusanagi has two, so detach and restore are tested there.
 
 ## Decisions
 
@@ -51,7 +52,7 @@ This file is the source of truth for what has been decided and how far the build
 
 ### Core design
 
-- **Command grammar.** Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel.
+- **Command grammar.** Bloomberg-like and short: symbol first, then a short function code (`AAPL C 6M` is a six-month chart of AAPL); app commands are just as short (`THEME DARK`, `TEXT +`, `VIEW SPLIT`). Full words work too (`AAPL chart 6 months`). Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel.
 - **Chart spec.** A chart is a small declarative spec: data (symbol, window), grouping (for example one series per trading day), derived lines (median, mean, VWAP, moving average, high/low band) and drawing style (candles or line). Keep the derived-line list short; readability comes before features.
 - **Overlaid sessions.** "The last N days overlaid" draws each trading session on top of the others on one time-of-day axis. Each session gets its own colour and opacity from the theme, with the most recent the strongest; candles in an overlay are not coloured by up or down, so direction is shown by hollow versus filled bodies. Derived lines such as the median across sessions at each time are drawn on top in a contrasting colour.
 - **Two modules.** The app has a Trade module and a Study module, chosen from inside the app by a switcher, a keyboard shortcut or a command. They can be shown one at a time or side by side with a draggable divider.
@@ -59,6 +60,7 @@ This file is the source of truth for what has been decided and how far the build
   - **Study** is for research and building ideas: the research conversation on Opus at high effort, the chart builder, screens, news and briefings, the journal, and the library of macros and templates.
   - Anything built in Study (a chart such as the five-day overlay, a screen, a command sequence) is saved as a macro or template and can then be run in Trade. A macro is a saved command sequence; a template is a saved chart spec or panel layout with the symbol left open.
   - The command bar is shared by both modules and can be shown or hidden.
+  - A settings button is always visible in the window. Settings offers the common choices (theme, text size, view, accounts and keys) as ordinary controls, so nothing requires knowing a command.
   - Either module can be detached into its own window and placed on another screen, then docked back. Each window remembers its screen, position, size and whether it was full screen. If that screen is missing at launch, the module opens in the main window.
   - App state lives outside any one window, in the main process and its workers, and every window subscribes to it. A macro saved in a detached Study window is available in Trade at once. Each window has its own command bar and its own focused symbol.
 - **Window and reflow.** Layouts are designed for 1920 x 1080 and larger; smaller sizes get no dedicated design. Rules:
