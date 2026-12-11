@@ -39,7 +39,7 @@
   width: calc((100% - 6px - (var(--count) - 1) * 2px) / var(--count));
   border-radius: var(--radius-sm);
   background: var(--accent);
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-solid) 30%, transparent);
+  box-shadow: var(--shadow-raised);
   transform: translateX(calc(var(--index) * (100% + 2px)));
   transition: transform var(--motion) cubic-bezier(0.3, 0.7, 0.4, 1);
 }
@@ -135,7 +135,7 @@
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-solid) 35%, transparent);
+  box-shadow: var(--shadow-raised);
 }
 
 .segmented.modules button {

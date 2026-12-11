@@ -1,6 +1,7 @@
 import {
   app,
   BrowserWindow,
+  nativeTheme,
   screen,
   shell,
   type Display,
@@ -17,6 +18,16 @@ import { call } from './services'
 import { currentDisplayKey, dispatch, getState, subscribe } from './store'
 
 const isMac = process.platform === 'darwin'
+
+// The base of each theme's --bg, so a new window opens in the right colour instead of flashing.
+function windowBackground(): string {
+  const theme = getState().theme
+  const system = theme === 'system'
+  if (theme === 'high-contrast' || (system && nativeTheme.shouldUseHighContrastColors)) {
+    return '#000000'
+  }
+  return theme === 'light' || (system && !nativeTheme.shouldUseDarkColors) ? '#e7ecf5' : '#070b14'
+}
 
 const windows = new Map<WindowId, BrowserWindow>()
 const byContents = new Map<number, WindowId>()
@@ -46,7 +57,7 @@ export function openWindow(id: WindowId, offscreen = false, bounds?: Rectangle):
     minHeight: min?.height,
     title: 'Alyson',
     show: false,
-    backgroundColor: '#070b14',
+    backgroundColor: windowBackground(),
     // The in-app title bar carries every control, so nothing depends on the OS title bar and
     // full screen loses nothing. The renderer reports its position to line the OS buttons up.
     titleBarStyle: 'hidden',
