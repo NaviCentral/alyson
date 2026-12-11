@@ -15,6 +15,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Scoping finished. Plan written. No application code yet.
 - 2026-12-11: Owner added `newsSources.txt` as the starting list of news outlets for phase 6.
 - 2026-12-11: Owner decisions: overlaid-session charts, Trade and Study modules with single or side-by-side views, reflow rules, 1920 x 1080 design baseline, Windows machine is x64.
+- 2026-12-11: Owner decisions: five text size presets; window minimum settled at a 1920 x 1080 screen's usable area.
 - 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
 
 ## Decisions
@@ -57,6 +58,8 @@ This file is the source of truth for what has been decided and how far the build
   - Tables drop their lowest-priority columns before anything else gives way. Charts redraw to their container and thin out axis labels as they narrow.
   - Each module keeps one saved layout for full-window use and one for side-by-side use, because half the width needs a different arrangement.
   - Layouts are saved per display arrangement, so moving between machines or monitors restores the layout that fits.
+  - The smallest window is what a 1920 x 1080 screen leaves after the operating system's menu bar or taskbar. Both development machines show at least that much.
+- **Text size.** Five presets and no free-form value: smallest, small, normal, bigger, biggest. Starting values are 85%, 92%, 100%, 112% and 125%, to be tuned in phase 1. The preset scales text everywhere, including chart labels, along with the row heights and padding that depend on it; it does not scale chart geometry or line weights. Smallest usable panel sizes are measured in text units, so larger text folds panels into tabs sooner and nothing is clipped. The choice is set from settings or a command and is saved per display arrangement.
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
 - **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
 - **Themes.** Every colour is a named token. Built-in themes: dark, light, colorblind (deuteranopia; blue and orange candles, hollow versus filled bodies) and high-contrast. Custom themes are stored in SQLite and travel with exports.
@@ -104,6 +107,7 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 - [ ] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
 - [ ] Dockable panel layout inside each module, saved per module, per view and per display arrangement
+- [ ] Text size presets (five steps) wired through the theme tokens, chart labels and panel minimum sizes
 - [ ] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
 - [ ] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [ ] Command grammar, parser and registry
@@ -175,6 +179,5 @@ These can only be done by the account holder.
 
 ## Open questions
 
-- Window minimum: the development Mac's built-in display is about 1728 x 1117 points at its default scaling, narrower than 1920. Until the owner says otherwise, 1920 x 1080 is the design baseline and the enforced minimum is the smaller of 1920 x 1080 and the display's usable area.
 - Should a module be detachable into its own window for a second monitor? Not planned yet.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
