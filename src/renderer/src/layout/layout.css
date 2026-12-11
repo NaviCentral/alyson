@@ -1,0 +1,412 @@
+/* Workspace, splits and panel chrome. Sizes are in rem so the text-size presets scale them;
+   only transform and opacity are animated. */
+
+.workspace {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.layout-probe {
+  position: absolute;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.layout-probe.em {
+  width: 1rem;
+}
+
+.layout-probe.gap {
+  width: var(--gap);
+}
+
+.layout-root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+/* Splits */
+
+.split,
+.split-cell {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.split.column {
+  flex-direction: column;
+}
+
+.divider {
+  position: relative;
+  flex: 0 0 var(--gap);
+  outline: none;
+  touch-action: none;
+}
+
+.split.row > .divider {
+  cursor: col-resize;
+}
+
+.split.column > .divider {
+  cursor: row-resize;
+}
+
+.divider::after {
+  content: '';
+  position: absolute;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0.8rem color-mix(in srgb, var(--accent-solid) 55%, transparent);
+  opacity: 0;
+  transition: opacity var(--motion) ease;
+}
+
+.split.row > .divider::after {
+  top: var(--radius);
+  bottom: var(--radius);
+  left: calc(50% - 1px);
+  width: 2px;
+}
+
+.split.column > .divider::after {
+  left: var(--radius);
+  right: var(--radius);
+  top: calc(50% - 1px);
+  height: 2px;
+}
+
+.divider:hover::after {
+  opacity: 0.7;
+  transition-delay: 80ms;
+}
+
+.divider.dragging::after,
+.divider:focus-visible::after {
+  opacity: 1;
+  transition-delay: 0ms;
+}
+
+body.resizing-row,
+body.resizing-row * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+body.resizing-column,
+body.resizing-column * {
+  cursor: row-resize !important;
+  user-select: none;
+}
+
+/* Panels */
+
+.panel {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-radius: var(--radius);
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  /* Inherited, so scrolling areas inside panels match the theme on every system. */
+  scrollbar-color: var(--surface-3) transparent;
+}
+
+/* The focus ring sits on its own layer so it can fade in without repainting the panel. */
+.panel::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: var(--focus-ring);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion) ease;
+}
+
+.panel.focused::after {
+  opacity: 1;
+}
+
+.panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.3rem;
+  padding: 0 0.5rem 0 0.55rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.panel-tabs.fade-right {
+  mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+}
+
+.panel-tabs.fade-left {
+  mask-image: linear-gradient(to left, black calc(100% - 2.5rem), transparent);
+}
+
+.panel-tabs.fade-left.fade-right {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 2.5rem,
+    black calc(100% - 2.5rem),
+    transparent
+  );
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.57rem 0.85rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  font: 600 1.07rem/1 var(--font-head);
+  white-space: nowrap;
+  touch-action: none;
+}
+
+.tab:hover,
+.tab.active {
+  color: var(--text-1);
+}
+
+.tab.active {
+  background: var(--surface-2);
+}
+
+.tab:focus-visible,
+.panel-menu-button:focus-visible,
+.menu button:focus-visible {
+  outline: 2px solid var(--accent-solid);
+  outline-offset: -2px;
+}
+
+.panel-tabs.single .tab {
+  padding: 0.57rem 0.6rem;
+  background: transparent;
+  color: var(--text-1);
+  font-size: 1.15rem;
+  cursor: grab;
+}
+
+.fold-mark {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.panel-sub {
+  flex: none;
+  color: var(--text-3);
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+
+.panel-sub:empty {
+  display: none;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.panel-menu {
+  position: relative;
+  flex: none;
+}
+
+.panel-menu-button {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+}
+
+.panel-menu-button:hover,
+.panel-menu-button[aria-expanded='true'] {
+  color: var(--text-1);
+  background: var(--surface-2);
+}
+
+.panel-menu-button svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: currentColor;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  right: 0;
+  z-index: 20;
+  min-width: 16rem;
+  padding: 0.35rem;
+  border-radius: calc(var(--radius-sm) + 3px);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  transform-origin: top right;
+  animation: menu-in var(--motion) ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.3rem) scale(0.98);
+  }
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+}
+
+.menu button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-solid) 20%, transparent);
+}
+
+.menu button:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+
+.menu button[role='menuitemradio'] {
+  position: relative;
+  padding-left: 1.75rem;
+}
+
+.menu button.checked::before {
+  content: '';
+  position: absolute;
+  top: calc(50% - 0.2rem);
+  left: 0.75rem;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.menu-group + .menu-group {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid var(--border);
+}
+
+.menu-hint {
+  margin: 0.3rem 0 0;
+  padding: 0.6rem 0.75rem 0.4rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.panel-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
+
+/* Moving tabs */
+
+.tab-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1001;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  color: var(--text-1);
+  font: 600 1rem/1 var(--font-head);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fade-in var(--motion) ease-out;
+}
+
+.drop-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent-solid) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent-solid) 75%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion) ease;
+}
+
+.drop-overlay.shown {
+  opacity: 1;
+}
+
+.drop-overlay.caret {
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 0.7rem var(--accent-solid);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+body.dragging-tab,
+body.dragging-tab * {
+  cursor: grabbing !important;
+  user-select: none;
+}
