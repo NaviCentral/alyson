@@ -1,5 +1,12 @@
 import type { CheckName, CheckResult } from './checks'
-import type { AppState } from './state'
+import type { AppState, WindowId } from './state'
+
+export interface WindowPlacement {
+  // Bounds when neither maximized nor full screen, in screen coordinates.
+  bounds: { x: number; y: number; width: number; height: number }
+  maximized: boolean
+  fullScreen: boolean
+}
 
 export interface ServiceMethods {
   check(name: CheckName): CheckResult
@@ -7,6 +14,8 @@ export interface ServiceMethods {
   saveState(state: AppState): void
   addHistory(text: string): void
   recentHistory(limit: number): string[]
+  getWindowPlacement(displayKey: string, windowId: WindowId): WindowPlacement | null
+  saveWindowPlacement(displayKey: string, windowId: WindowId, placement: WindowPlacement): void
 }
 
 export type ServiceMethod = keyof ServiceMethods

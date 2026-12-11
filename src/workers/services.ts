@@ -9,6 +9,7 @@ import type {
 import { runCheck } from './checks'
 import { loadState, openDatabase, saveState } from './db'
 import { addHistory, recentHistory } from './history'
+import { getWindowPlacement, saveWindowPlacement } from './windowBounds'
 
 const dataDir = process.argv[2]
 
@@ -26,7 +27,10 @@ const handlers: Handlers = {
   loadState: (displayKey) => loadState(db(), displayKey),
   saveState: (state) => saveState(db(), state),
   addHistory: (text) => addHistory(db(), text),
-  recentHistory: (limit) => recentHistory(db(), limit)
+  recentHistory: (limit) => recentHistory(db(), limit),
+  getWindowPlacement: (displayKey, windowId) => getWindowPlacement(db(), displayKey, windowId),
+  saveWindowPlacement: (displayKey, windowId, placement) =>
+    saveWindowPlacement(db(), displayKey, windowId, placement)
 }
 
 process.parentPort.on('message', async ({ data }: { data: ServiceRequest }) => {

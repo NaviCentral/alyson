@@ -1,4 +1,200 @@
-// Stream A replaces this stub: module switcher, view toggle, detach, full screen, settings.
+import './shell.css'
+
+import { useEffect, useRef } from 'react'
+import { MODULES, type WindowState } from '../../../shared/state'
+import { MODULE_LABELS } from '../settings/labels'
+import { SettingsDialog } from '../settings/SettingsDialog'
+import { currentWindowId, dispatch, useWindow } from '../store'
+import { requestUi } from '../ui'
+import {
+  BellIcon,
+  BrandMark,
+  DetachIcon,
+  DockIcon,
+  ElsewhereIcon,
+  EnterFullScreenIcon,
+  GearIcon,
+  LeaveFullScreenIcon,
+  SingleViewIcon,
+  SplitViewIcon
+} from './icons'
+import { useMarketClock } from './market'
+import { keyText, primaryKey } from './shortcuts'
+import { useWindowChrome } from './useWindowChrome'
+
+const pill = (index: number, count: number): React.CSSProperties =>
+  ({ '--index': index, '--count': count }) as React.CSSProperties
+
+function ModuleSwitcher({ win }: { win: WindowState }): React.JSX.Element {
+  const id = currentWindowId()
+  return (
+    <nav
+      className="segmented modules"
+      aria-label="Module"
+      style={pill(MODULES.indexOf(win.activeModule), MODULES.length)}
+    >
+      <span className="segmented-pill" aria-hidden="true" />
+      {MODULES.map((module, i) => {
+        const here = win.modules.includes(module)
+        const name = MODULE_LABELS[module]
+        return (
+          <button
+            key={module}
+            className={here ? (module === win.activeModule ? 'active' : '') : 'elsewhere'}
+            aria-pressed={module === win.activeModule}
+            title={
+              here
+                ? `${name} (${keyText(primaryKey(), String(i + 1))})`
+                : `${name} is in its own window. Click to go to it.`
+            }
+            onClick={() => dispatch({ type: 'showModule', window: id, module })}
+          >
+            {name}
+            {!here && <ElsewhereIcon />}
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+function ViewToggle({ win }: { win: WindowState }): React.JSX.Element {
+  const id = currentWindowId()
+  const both = win.modules.length > 1
+  const split = both && win.view === 'split'
+  const disabledHint = 'Side by side needs both modules in this window'
+  return (
+    <nav
+      className={`segmented views${both ? '' : ' disabled'}`}
+      aria-label="View"
+      style={pill(split ? 1 : 0, 2)}
+    >
+      <span className="segmented-pill" aria-hidden="true" />
+      <button
+        className={split ? '' : 'active'}
+        aria-pressed={!split}
+        aria-label="One module"
+        title={both ? `One module (${keyText(primaryKey(), '\\')})` : disabledHint}
+        disabled={!both}
+        onClick={() => dispatch({ type: 'setView', window: id, view: 'single' })}
+      >
+        <SingleViewIcon />
+      </button>
+      <button
+        className={split ? 'active' : ''}
+        aria-pressed={split}
+        aria-label="Side by side"
+        title={both ? `Side by side (${keyText(primaryKey(), '\\')})` : disabledHint}
+        disabled={!both}
+        onClick={() => dispatch({ type: 'setView', window: id, view: 'split' })}
+      >
+        <SplitViewIcon />
+      </button>
+    </nav>
+  )
+}
+
+function MarketStatus(): React.JSX.Element {
+  const { open, time } = useMarketClock()
+  return (
+    <div
+      className="market"
+      title={
+        'NYSE regular hours, 9:30 a.m. to 4:00 p.m. Eastern, Monday to Friday.\n' +
+        'Market holidays and early closes are not included yet.'
+      }
+    >
+      <span className={`led ${open ? 'open' : 'closed'}`} />
+      <span>{open ? 'Market open' : 'Market closed'}</span>
+      <span className="clock num">{time} ET</span>
+    </div>
+  )
+}
+
+function WindowButtons({ win }: { win: WindowState }): React.JSX.Element {
+  const id = currentWindowId()
+  const name = MODULE_LABELS[win.activeModule]
+  const fullScreen = (on: boolean): void =>
+    dispatch({ type: 'setFullScreen', window: id, fullScreen: on })
+
+  return (
+    <div className="icon-buttons">
+      <button
+        className="icon-button"
+        aria-label="Alerts"
+        aria-disabled="true"
+        title="Alerts: none yet. The alert engine arrives with live data in phase 2."
+      >
+        <BellIcon />
+      </button>
+      {id === 'main' ? (
+        <button
+          className="icon-button"
+          aria-label={`Detach ${name}`}
+          title={
+            win.modules.length > 1
+              ? `Move ${name} into its own window`
+              : 'The other module is already in its own window'
+          }
+          disabled={win.modules.length < 2}
+          onClick={() => dispatch({ type: 'detachModule', module: win.activeModule })}
+        >
+          <DetachIcon />
+        </button>
+      ) : (
+        <button
+          className="icon-button"
+          aria-label={`Dock ${name}`}
+          title={`Put ${name} back in the main window`}
+          onClick={() => dispatch({ type: 'dockModule', module: win.activeModule })}
+        >
+          <DockIcon />
+        </button>
+      )}
+      <button
+        className="icon-button"
+        aria-label={win.fullScreen ? 'Leave full screen' : 'Full screen'}
+        aria-pressed={win.fullScreen}
+        title={win.fullScreen ? 'Leave full screen' : 'Full screen'}
+        onClick={() => fullScreen(!win.fullScreen)}
+      >
+        {win.fullScreen ? <LeaveFullScreenIcon /> : <EnterFullScreenIcon />}
+      </button>
+      <button className="icon-button settings-button" onClick={() => requestUi('settings')}>
+        <GearIcon />
+        <span>Settings</span>
+      </button>
+    </div>
+  )
+}
+
 export function TitleBar(): React.JSX.Element {
-  return <header className="titlebar">Alyson</header>
+  const win = useWindow()
+  const header = useRef<HTMLElement>(null)
+  useWindowChrome(header, win.fullScreen)
+
+  const id = currentWindowId()
+  useEffect(() => {
+    document.title = id === 'main' ? 'Alyson' : `Alyson · ${MODULE_LABELS[win.activeModule]}`
+  }, [id, win.activeModule])
+
+  return (
+    <>
+      <header className="titlebar" ref={header}>
+        <div className="brand">
+          <BrandMark />
+          <span>Alyson</span>
+        </div>
+        <ModuleSwitcher win={win} />
+        <ViewToggle win={win} />
+        <div className="titlebar-spacer" />
+        <MarketStatus />
+        <div className="account" title="Broker accounts arrive in phase 2">
+          <span className="account-label">No broker connected</span>
+        </div>
+        <WindowButtons win={win} />
+      </header>
+      <SettingsDialog />
+    </>
+  )
 }

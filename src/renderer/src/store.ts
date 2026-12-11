@@ -3,12 +3,14 @@ import type { Action, AppState, WindowId, WindowState } from '../../shared/state
 
 let state: AppState
 let windowId: WindowId
+let host: { hostname: string; platform: string }
 const listeners = new Set<() => void>()
 
 export async function connectStore(): Promise<void> {
   const connection = await window.api.connect()
   state = connection.state
   windowId = connection.windowId
+  host = { hostname: connection.hostname, platform: connection.platform }
   window.api.onState((next) => {
     state = next
     for (const listener of listeners) listener()
@@ -37,6 +39,11 @@ export function currentWindowId(): WindowId {
 // For event handlers that need the state at the moment they run, without re-rendering on it.
 export function getState(): AppState {
   return state
+}
+
+// The machine name and Node platform ('darwin', 'win32'), fixed for the window's lifetime.
+export function hostInfo(): { hostname: string; platform: string } {
+  return host
 }
 
 export function dispatch(action: Action): void {

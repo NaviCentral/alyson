@@ -5,6 +5,7 @@ import type { AppState } from '../shared/state'
 const api: AlysonApi = {
   runCheck: (name) => ipcRenderer.invoke('checks:run', name),
   connect: () => ipcRenderer.invoke('state:connect'),
+  setTitleBar: (metrics) => ipcRenderer.send('window:titleBar', metrics),
   onState: (listener) => {
     const handler = (_: IpcRendererEvent, state: AppState): void => listener(state)
     ipcRenderer.on('state', handler)
