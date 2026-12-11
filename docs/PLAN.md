@@ -13,6 +13,7 @@ This file is the source of truth for what has been decided and how far the build
 ### Log
 
 - 2026-12-11: Scoping finished. Plan written. No application code yet.
+- 2026-12-11: Owner added `newsSources.txt` as the starting list of news outlets for phase 6.
 
 ## Decisions
 
@@ -64,6 +65,7 @@ This file is the source of truth for what has been decided and how far the build
 - FRED for macro data.
 - Unusual Whales API for options flow. Not yet purchased; a lifetime subscription gives 50% off the API plan. Buy it when phase 6 starts.
 - News from feeds and APIs first (RSS, SEC EDGAR, Massive news). Scrape only where no feed exists.
+- [newsSources.txt](../newsSources.txt) is the owner's starting list of news outlets, written as shorthand names. It is a guide, not a requirement to add them all at once. Several are paywalled (for example WSJ, NYT, WaPo, Bloomberg); use their feed headlines and summaries and do not work around paywalls.
 - worldmonitor (`koala73/worldmonitor`) is used through its REST API or MCP server. Its code is AGPL-3.0 and is not bundled.
 
 ## Phases
@@ -123,7 +125,8 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 ### Phase 6: News and briefings
 
-- [ ] Feed ingestion and storage
+- [ ] Source registry built from `newsSources.txt`: canonical name, feed URL, category, and access (open or paywalled) for each outlet, added in batches starting with the markets and finance outlets
+- [ ] Feed ingestion and storage, with de-duplication of stories that arrive through aggregators
 - [ ] worldmonitor, FRED and Unusual Whales connections
 - [ ] Scheduled morning and nightly briefings, with catch-up at launch
 - [ ] News keyword alerts

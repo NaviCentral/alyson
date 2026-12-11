@@ -1,0 +1,52 @@
+wapo
+marketwatch
+seekingalpha
+nyt
+bezinga
+hackernews
+verge
+ars
+reg
+wired
+apple insider
+endgadget
+Slashdot
+techmeme
+cloudflare blog
+tech radar
+bleeping computer
+hackday
+cnet
+androidauthority
+coindesk
+neowin
+npr
+Aljazeera
+intercept
+fox
+pbs
+wsj
+abc
+guardian
+nbc
+cbs
+bbc
+CNBC
+Bloomberg
+fast company
+zerohedge
+business insider
+marketwatch
+scientific American
+new scientist
+fortune
+science daily
+gamespot
+pcgamer
+variety
+newyorker
+axios
+drudge
+politico
+the hill
+yahoo finance
