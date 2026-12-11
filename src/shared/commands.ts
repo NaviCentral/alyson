@@ -418,7 +418,7 @@ export interface Suggestion {
   kind: 'symbol' | 'command' | 'value'
   token: string
   detail: string
-  // 'recent', 'command', or the name of the argument the value is for.
+  // 'symbol', 'command', or the name of the argument the value is for.
   tag: string
   // Leading characters of token that the typed word matched, for highlighting.
   matched: number
@@ -484,7 +484,7 @@ export function complete(input: string, recentSymbols: string[]): Suggestion[] {
       .map((s) => (word.startsWith('$') || BY_CODE.has(s) ? `$${s}` : s))
       .filter((token) => token !== word)
       .slice(0, MAX_SYMBOLS)
-      .map((token) => suggest('symbol', token, 'Recent symbol', 'recent'))
+      .map((token) => suggest('symbol', token, 'Used recently', 'symbol'))
     suggestions = [...symbols, ...codes(() => true)]
   } else if (BY_CODE.has(first) && !BY_CODE.get(second)?.takesSymbol) {
     suggestions = values(BY_CODE.get(first)!, before.slice(1))
