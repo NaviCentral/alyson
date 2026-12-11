@@ -14,6 +14,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - 2026-12-11: Scoping finished. Plan written. No application code yet.
 - 2026-12-11: Owner added `newsSources.txt` as the starting list of news outlets for phase 6.
+- 2026-12-11: Added working rules for branches, parallel work, tests and code style; defined "trading session"; recorded that the repo is public during development.
 
 ## Decisions
 
@@ -23,6 +24,7 @@ This file is the source of truth for what has been decided and how far the build
 - No long backtesting or model building. Suggestions come from rule-based screens plus Claude's reasoning over current data, shown with sources and logged with their outcomes.
 - Trading style is a mix of intraday, swing, and options income or position trades.
 - Full order execution, including multi-leg options and macros that trade. Every order stops at a manual confirmation.
+- The GitHub repo is public during development so that CI on macOS and Windows is free, and goes private again before the app is used for live trading.
 
 ### Claude
 
@@ -46,6 +48,8 @@ This file is the source of truth for what has been decided and how far the build
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
 - **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
 - **Themes.** Every colour is a named token. Built-in themes: dark, light, colorblind (deuteranopia; blue and orange candles, hollow versus filled bodies) and high-contrast. Custom themes are stored in SQLite and travel with exports.
+- **Concurrency.** The window never waits on work. Broker streams, database writes, feed fetching and Claude calls run outside the UI process, in Electron utility processes or worker threads. Independent requests run in parallel (several brokers, several feeds, several symbols). Briefings and research can fan out to Claude subagents, for example one per news category, with a cap on how many run at once because they draw on the subscription's limits.
+- **Trading session.** One trading day's regular hours on the symbol's exchange: 9:30 a.m. to 4:00 p.m. Eastern for US stocks, ETFs and options. "The last five sessions" means the last five trading days, skipping weekends and market holidays. Pre-market and after-hours trading are left out unless asked for.
 - **Backup.** Export and import of the SQLite file as a single snapshot, plus CSV export.
 
 ### Brokers
@@ -157,4 +161,4 @@ These can only be done by the account holder.
 
 - Is the Windows 11 machine x64 or ARM64? This affects native modules and the Agent SDK's bundled binary.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
-- Chart example: confirm it means each of the last five sessions overlaid on one time-of-day axis, with the median across those days as a line.
+- Chart example ("candle chart for the last 5 days overlaid, with the median as a line"): confirm it means the last five trading sessions drawn on top of each other on one time-of-day axis, with the median across those days at each time as a line. The alternative is one continuous five-day chart with a median price line.

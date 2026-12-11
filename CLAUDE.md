@@ -10,10 +10,30 @@ Read [docs/PLAN.md](docs/PLAN.md) before doing anything. Its Status section says
 
 Development moves between machines and between macOS and Windows 11. Nothing outside the repo travels, including Claude's local memory, so:
 
+A working session is one sitting of development on one machine, usually one Claude Code conversation. It is unrelated to a trading session, which `docs/PLAN.md` defines.
+
 - When a task is finished, tick its checkbox in `docs/PLAN.md` in the same commit as the work.
 - At the end of a working session, update the Status section, add a dated line to the Log, then commit and push, even if the phase is unfinished.
 - Record new decisions and open questions in `docs/PLAN.md` when they are made.
 - Work on one branch per phase (`phase-0-foundation`, `phase-1-shell`, and so on). Merge to `main` when the phase's checklist is done and CI is green on both operating systems.
+- Create sub-branches off the phase branch only when the work needs them, for example for parallel tasks. Merge them back into the phase branch and delete them.
+
+## Parallel development
+
+- Split a phase into tasks that touch different files and run them in parallel with subagents when that is faster than doing them in order. Give each parallel task its own git worktree and sub-branch so they cannot overwrite each other.
+- Agree shared interfaces (the command grammar, the broker interface, the chart spec, the database schema) before fanning out, and change them in one place only.
+- Do not use subagents for small or tightly coupled changes.
+
+## Tests
+
+- Write tests where a bug costs money or data: order validation and limits, the command parser, chart-spec calculations, database migrations, and the mapping in each broker adapter.
+- Do not write tests for layout, wiring, trivial accessors or third-party behaviour. Prefer a few tests of real behaviour over many that restate the code.
+- Mutation testing is limited to the order-validation and limit-check code, run by hand before live trading is enabled. It is not part of CI.
+
+## Code style
+
+- Before writing a function, look for one that already does the job and reuse or extend it. Shared logic lives in one place; every broker sits behind the same interface.
+- Comment only what the code cannot say: why a choice was made, or a constraint from a broker or data provider. No comments that restate the code.
 
 ## Cross-platform rules
 
@@ -26,6 +46,7 @@ Development moves between machines and between macOS and Windows 11. Nothing out
 
 - No keys, tokens or account numbers in the repo, in logs or in exports. Runtime secrets live in the OS keychain through Electron `safeStorage`.
 - Credentials are per machine. A new workspace signs in again.
+- The repo is public while it is being developed. Treat every commit, CI log and build artifact as readable by anyone: no account identifiers, no personal financial details, and no broker or data keys in CI.
 
 ## Trading safety
 
