@@ -1,11 +1,20 @@
-import { app, BrowserWindow, ipcMain } from 'electron'
+import { app, ipcMain } from 'electron'
+import { hostname } from 'node:os'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
+import type { TitleBarMetrics } from '../shared/api'
 import { CHECK_NAMES, type CheckName, type CheckResult } from '../shared/checks'
 import type { Action } from '../shared/state'
 import { capture, captureRequested } from './capture'
 import { call, stopServices } from './services'
 import { dispatch, flushStore, getState, loadStore, subscribe } from './store'
-import { broadcast, openWindow, windowIdFor } from './windows'
+import {
+  applyTitleBar,
+  broadcast,
+  flushWindows,
+  followAction,
+  manageWindows,
+  windowIdFor
+} from './windows'
 
 const APP_ID = 'app.alyson.station'
 const capturing = captureRequested()
@@ -27,11 +36,19 @@ function registerIpc(): void {
   ipcMain.handle('checks:run', (_, name: CheckName) => call('check', name))
   ipcMain.handle('state:connect', (event) => ({
     windowId: windowIdFor(event.sender.id),
-    state: getState()
+    state: getState(),
+    // The sandboxed renderer cannot read these; the status bar shows the machine's short name.
+    hostname: hostname().split('.')[0],
+    platform: process.platform
   }))
   ipcMain.on('state:dispatch', (_, action: Action) => {
-    if (typeof action?.type === 'string') dispatch(action)
+    if (typeof action?.type !== 'string') return
+    dispatch(action)
+    followAction(action)
   })
+  ipcMain.on('window:titleBar', (event, metrics: TitleBarMetrics) =>
+    applyTitleBar(event.sender, metrics)
+  )
 }
 
 app.whenReady().then(async () => {
@@ -49,23 +66,21 @@ app.whenReady().then(async () => {
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
   await loadStore()
   subscribe(broadcast)
-  openWindow('main')
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) openWindow('main')
-  })
+  manageWindows()
 })
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-let quitting = false
+// Every quit request waits for the one flush; on Windows closing the main window can ask twice.
+let flushed = false
+let flushing: Promise<unknown> | undefined
 app.on('before-quit', (event) => {
-  if (quitting || capturing || process.argv.includes('--self-test')) return
+  if (flushed || capturing || process.argv.includes('--self-test')) return
   event.preventDefault()
-  quitting = true
-  void flushStore().finally(() => {
+  flushing ??= Promise.all([flushStore(), flushWindows()]).finally(() => {
+    flushed = true
     stopServices()
     app.quit()
   })

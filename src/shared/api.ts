@@ -3,9 +3,23 @@ import type { Action, AppState, WindowId } from './state'
 
 export type UiRequest = 'settings' | 'help'
 
+// Where the in-app title bar sits and its colours, so the OS window buttons drawn over it
+// (Windows caption buttons, macOS traffic lights) line up and match the theme.
+export interface TitleBarMetrics {
+  centreY: number
+  symbolColor: string
+  backgroundColor: string
+}
+
 export interface AlysonApi {
   runCheck(name: CheckName): Promise<CheckResult>
-  connect(): Promise<{ windowId: WindowId; state: AppState }>
+  connect(): Promise<{
+    windowId: WindowId
+    state: AppState
+    hostname: string
+    platform: string
+  }>
+  setTitleBar(metrics: TitleBarMetrics): void
   onState(listener: (state: AppState) => void): () => void
   dispatch(action: Action): void
   // Requests for window-local UI from the main process (capture mode, menus).
