@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AlysonApi, UiRequest } from '../shared/api'
+import type { DailyBarsUpdate } from '../shared/market'
 import type { AppState } from '../shared/state'
 
 const api: AlysonApi = {
@@ -18,6 +19,18 @@ const api: AlysonApi = {
     const handler = (_: IpcRendererEvent, request: UiRequest): void => listener(request)
     ipcRenderer.on('ui', handler)
     return () => ipcRenderer.removeListener('ui', handler)
+  },
+  market: {
+    dailyBars: (symbol, range, options) =>
+      ipcRenderer.invoke('market:dailyBars', symbol, range, options),
+    watchlist: () => ipcRenderer.invoke('market:watchlist'),
+    keyStatus: () => ipcRenderer.invoke('market:keyStatus'),
+    setKey: (key) => ipcRenderer.invoke('market:setKey', key),
+    onDailyBars: (listener) => {
+      const handler = (_: IpcRendererEvent, update: DailyBarsUpdate): void => listener(update)
+      ipcRenderer.on('market:dailyBars', handler)
+      return () => ipcRenderer.removeListener('market:dailyBars', handler)
+    }
   }
 }
 

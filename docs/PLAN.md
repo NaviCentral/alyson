@@ -105,7 +105,8 @@ This file is the source of truth for what has been decided and how far the build
 ### Data
 
 - Live quotes, intraday bars, option chains and greeks come from the broker streams.
-- Massive (formerly Polygon), Stocks Basic plan: daily history and reference data, cached in SQLite. The plan's limits (end-of-day data, low rate limit, no options) are from memory and need checking.
+- Massive (formerly Polygon), Stocks Basic plan: daily history and reference data, cached in SQLite. Checked 2026-12-11 ([plans](https://massive.com/stocks), [request limit](https://massive.com/knowledge-base/article/what-is-the-request-limit-for-massives-restful-apis), [publication time](https://massive.com/knowledge-base/article/on-the-free-basic-plan-when-can-i-pull-the-previous-trading-days-data)): free, 5 requests a minute (HTTP 429 beyond that), 2 years of history, end of day only, with a session's bars available from 8:15 p.m. ET (HTTP 403 before then); no snapshots, WebSockets, trades or quotes, and options are a separate product.
+- Massive REST is `https://api.massive.com` with the key in an `Authorization: Bearer` header. Daily bars come from [`/v2/aggs/ticker/{symbol}/range/1/day/{from}/{to}`](https://massive.com/docs/rest/stocks/aggregates/custom-bars.md); [`/v2/aggs/grouped/locale/us/market/stocks/{date}`](https://massive.com/docs/rest/stocks/aggregates/daily-market-summary.md) returns one day for every stock in one request. Since 2026-12-07 a daily bar's `t` is 9:00 p.m. ET the evening before its date, when the overnight session opens.
 - FRED for macro data.
 - Unusual Whales API for options flow. Not yet purchased; a lifetime subscription gives 50% off the API plan. Buy it when phase 6 starts.
 - News from feeds and APIs first (RSS, SEC EDGAR, Massive news). Scrape only where no feed exists.
@@ -210,3 +211,4 @@ These can only be done by the account holder.
 - ESLint 9 is deprecated, but ESLint 10 has to wait until `eslint-plugin-react` supports it (7.37.5 does not).
 - `npm audit` reports 12 findings (11 moderate, 1 high, `tar`), all in `electron-builder`'s own dependencies, which run only while building installers. None ship in the app (`npm audit --omit=dev` is clean). The `tar` fix needs `tar` 8, which `electron-builder` 26 does not accept. Recheck when `electron-builder` 27 is stable.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
+- Massive's daily bars have started at the overnight session's open since 2026-12-07. Check with a real key whether their open and volume now include overnight trading; if so they no longer match the regular-hours trading session defined above.

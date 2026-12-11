@@ -1,0 +1,269 @@
+/* Chart and watchlist panels. Sizes are in rem and em so they follow the text-size preset.
+   .chart-quote and .chart-actions are drawn into the panel header, outside .chart-panel. */
+
+.chart-panel,
+.watchlist-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chart-quote .delta,
+.watchlist-panel .delta,
+.chart-readout .delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.chart-quote .delta::before,
+.watchlist-panel .delta::before,
+.chart-readout .delta::before {
+  font-size: 0.65em;
+}
+
+.chart-quote .delta.pos::before,
+.watchlist-panel .delta.pos::before,
+.chart-readout .delta.pos::before {
+  content: '▲';
+  color: var(--up);
+}
+
+.chart-quote .delta.neg::before,
+.watchlist-panel .delta.neg::before,
+.chart-readout .delta.neg::before {
+  content: '▼';
+  color: var(--down);
+}
+
+.status-chip {
+  display: inline-block;
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 0.78rem/1 var(--font-ui);
+  padding: 0.3em 0.65em;
+  border-radius: 999px;
+  color: var(--warning);
+  background: color-mix(in srgb, var(--warning) 14%, transparent);
+}
+
+.status-chip.error {
+  color: var(--critical);
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+}
+
+/* Empty states */
+
+.market-empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-body .market-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: var(--surface-1);
+}
+
+.market-empty button {
+  display: block;
+  margin: 0.9rem auto 0;
+  padding: 0.55em 1.1em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font-weight: 500;
+  transition: border-color var(--motion) ease;
+}
+
+.market-empty button:hover {
+  border-color: var(--accent-solid);
+}
+
+/* Chart header: quote beside the title, controls at the right */
+
+.chart-quote {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--text-1);
+  font-size: 1rem;
+}
+
+.chart-quote strong {
+  font: 600 1.15rem/1 var(--font-head);
+}
+
+.chart-last {
+  font-weight: 500;
+}
+
+.chart-quote .status-chip {
+  align-self: center;
+}
+
+.chart-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.chart-actions .seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding: 0.2rem;
+  gap: 0.15rem;
+  border-radius: calc(var(--radius-sm) + 0.2rem);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+}
+
+.chart-actions .seg button {
+  border: 0;
+  background: transparent;
+  padding: 0.4em 0.8em;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  font: 500 0.86rem/1 var(--font-num);
+  transition:
+    background-color var(--motion) ease,
+    color var(--motion) ease;
+}
+
+.chart-actions .seg button:hover {
+  color: var(--text-1);
+}
+
+.chart-actions .seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-pop);
+}
+
+.chart-actions .chart-styles button {
+  display: grid;
+  padding: 0.3em 0.5em;
+}
+
+.chart-styles svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 1rem;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.chart-legend .swatch.line {
+  width: 1.15rem;
+  height: 0.15rem;
+  border-radius: 1px;
+}
+
+.chart-legend .swatch.candle {
+  width: 0.5rem;
+  height: 0.95rem;
+  border-radius: 1px;
+}
+
+.chart-legend .swatch.candle.up {
+  border: 1.5px solid var(--up);
+}
+
+.chart-legend .swatch.candle.down {
+  background: var(--down);
+}
+
+/* Chart body */
+
+.chart-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--surface-1);
+}
+
+.chart-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.chart-readout {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.5rem;
+  max-width: calc(100% - 6.5rem);
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-1) 82%, transparent);
+  font-size: 0.86rem;
+  color: var(--text-1);
+  pointer-events: none;
+}
+
+.chart-readout i {
+  margin-right: 0.4em;
+  font-style: normal;
+  color: var(--text-3);
+}
+
+.readout-date {
+  font-family: var(--font-ui);
+  color: var(--text-2);
+}
+
+.readout-line i {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* Watchlist */
+
+.watchlist-panel .sym {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.watchlist-panel tbody tr {
+  cursor: pointer;
+}
+
+.spark {
+  width: 5.2em;
+  height: 1.6em;
+  vertical-align: middle;
+}
+
+.spark path {
+  fill: none;
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}

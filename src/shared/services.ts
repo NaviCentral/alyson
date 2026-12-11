@@ -1,3 +1,5 @@
+import type { Range } from './chart'
+import type { DailyBars, DailyBarsOptions, DailyBarsUpdate } from './market'
 import type { CheckName, CheckResult } from './checks'
 import type { AppState, WindowId } from './state'
 
@@ -9,6 +11,11 @@ export interface WindowPlacement {
 }
 
 export interface ServiceMethods {
+  // The decrypted key lives only in the main process and in the worker's memory.
+  setMassiveKey(key: string | null): void
+  getDailyBars(symbol: string, range: Range, options: DailyBarsOptions): DailyBars
+  getWatchlist(): string[]
+
   check(name: CheckName): CheckResult
   loadState(displayKey: string): Partial<AppState> | null
   saveState(state: AppState): void
@@ -17,6 +24,9 @@ export interface ServiceMethods {
   getWindowPlacement(displayKey: string, windowId: WindowId): WindowPlacement | null
   saveWindowPlacement(displayKey: string, windowId: WindowId, placement: WindowPlacement): void
 }
+
+// Sent by the services worker without a request, such as a background fetch finishing.
+export type ServiceEvent = { event: 'dailyBars'; update: DailyBarsUpdate }
 
 export type ServiceMethod = keyof ServiceMethods
 

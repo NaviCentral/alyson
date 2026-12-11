@@ -1,6 +1,8 @@
 import type { Panel, PanelType } from '../../../shared/layout'
 import type { LayoutKey } from '../../../shared/state'
+import { ChartPanel } from './ChartPanel'
 import { Placeholder } from './placeholders'
+import { WatchlistPanel } from './WatchlistPanel'
 
 export interface PanelProps {
   panel: Panel
@@ -11,8 +13,8 @@ export interface PanelProps {
 // Each panel type's component. Streams replace placeholders with real panels. A panel fills its
 // group's body; PanelHeader (layout/PanelHeader) adds a sub-title or controls to the header.
 export const PANELS: Record<PanelType, (props: PanelProps) => React.JSX.Element> = {
-  watchlist: Placeholder,
-  chart: Placeholder,
+  watchlist: WatchlistPanel,
+  chart: ChartPanel,
   positions: Placeholder,
   orders: Placeholder,
   ticket: Placeholder,
