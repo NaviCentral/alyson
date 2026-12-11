@@ -1,4 +1,6 @@
-export type UiRequest = 'settings' | 'help'
+import type { UiRequest } from '../../shared/api'
+
+export type { UiRequest }
 
 const listeners = new Set<(request: UiRequest) => void>()
 
@@ -11,3 +13,5 @@ export function onUiRequest(listener: (request: UiRequest) => void): () => void 
   listeners.add(listener)
   return () => listeners.delete(listener)
 }
+
+window.api.onUi(requestUi)

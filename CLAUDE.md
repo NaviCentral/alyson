@@ -11,6 +11,10 @@ Read [docs/PLAN.md](docs/PLAN.md) before doing anything. Its Status section says
 - `npm run check` runs typecheck, lint, format check and tests, as CI does. Run it before committing.
 - `npm run self-test` checks SQLite, the bundled Claude Code runtime and the subscription login. `npm run dist` then `npm run self-test:packaged` does the same against the installed app.
 - If `node` is not found, load fnm first: `eval "$(fnm env --shell zsh)"` on macOS.
+- To look at the UI without opening a window on the owner's screen, build, then capture a 1920 x 1080 screenshot. Always pass a throwaway `--data-dir` so the owner's own settings are not changed:
+  `npm run build && npx electron . --data-dir=<temp dir> --capture=<file.png>`
+  Add `--capture-actions='<JSON array of actions>'` to change state first (for example `[{"type":"setView","window":"main","view":"split"}]`), or `--capture-ui=settings` to open the settings dialog.
+- Do not run `npm run dev` or open app windows while the owner may be using the machine, unless they ask.
 
 ## Layout
 

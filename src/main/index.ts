@@ -2,11 +2,13 @@ import { app, BrowserWindow, ipcMain } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
 import { CHECK_NAMES, type CheckName, type CheckResult } from '../shared/checks'
 import type { Action } from '../shared/state'
+import { capture, captureRequested } from './capture'
 import { call, stopServices } from './services'
 import { dispatch, flushStore, getState, loadStore, subscribe } from './store'
 import { broadcast, openWindow, windowIdFor } from './windows'
 
 const APP_ID = 'app.alyson.station'
+const capturing = captureRequested()
 
 // `--self-test` runs the checks without a window, prints JSON and exits non-zero on failure.
 // CI passes `--skip-login` because it has no Claude login.
@@ -38,9 +40,13 @@ app.whenReady().then(async () => {
     void selfTest()
     return
   }
+  registerIpc()
+  if (capturing) {
+    void capture()
+    return
+  }
 
   app.on('browser-window-created', (_, window) => optimizer.watchWindowShortcuts(window))
-  registerIpc()
   await loadStore()
   subscribe(broadcast)
   openWindow('main')
@@ -56,7 +62,7 @@ app.on('window-all-closed', () => {
 
 let quitting = false
 app.on('before-quit', (event) => {
-  if (quitting || process.argv.includes('--self-test')) return
+  if (quitting || capturing || process.argv.includes('--self-test')) return
   event.preventDefault()
   quitting = true
   void flushStore().finally(() => {

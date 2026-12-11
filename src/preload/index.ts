@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { AlysonApi } from '../shared/api'
+import type { AlysonApi, UiRequest } from '../shared/api'
 import type { AppState } from '../shared/state'
 
 const api: AlysonApi = {
@@ -10,7 +10,12 @@ const api: AlysonApi = {
     ipcRenderer.on('state', handler)
     return () => ipcRenderer.removeListener('state', handler)
   },
-  dispatch: (action) => ipcRenderer.send('state:dispatch', action)
+  dispatch: (action) => ipcRenderer.send('state:dispatch', action),
+  onUi: (listener) => {
+    const handler = (_: IpcRendererEvent, request: UiRequest): void => listener(request)
+    ipcRenderer.on('ui', handler)
+    return () => ipcRenderer.removeListener('ui', handler)
+  }
 }
 
 contextBridge.exposeInMainWorld('api', api)

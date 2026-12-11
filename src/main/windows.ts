@@ -10,7 +10,8 @@ export function windowIdFor(contentsId: number): WindowId | undefined {
   return byContents.get(contentsId)
 }
 
-export function openWindow(id: WindowId): BrowserWindow {
+// `offscreen` renders without ever showing the window; the capture mode uses it.
+export function openWindow(id: WindowId, offscreen = false): BrowserWindow {
   const existing = windows.get(id)
   if (existing) return existing
 
@@ -24,7 +25,8 @@ export function openWindow(id: WindowId): BrowserWindow {
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
-      contextIsolation: true
+      contextIsolation: true,
+      offscreen
     }
   })
   const contentsId = window.webContents.id
@@ -35,7 +37,7 @@ export function openWindow(id: WindowId): BrowserWindow {
     byContents.delete(contentsId)
   })
 
-  window.on('ready-to-show', () => window.show())
+  if (!offscreen) window.on('ready-to-show', () => window.show())
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) shell.openExternal(url)
     return { action: 'deny' }
