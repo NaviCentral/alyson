@@ -1,7 +1,10 @@
-import type { LayoutNode, Panel } from './layout'
+import { newPanel } from './defaults'
+import { panelsOf } from './fit'
+import type { LayoutNode, Panel, PanelType, TabGroup } from './layout'
 import {
   MODULES,
   TEXT_SIZES,
+  visibleLayoutKey,
   type Action,
   type AppState,
   type WindowId,
@@ -12,6 +15,33 @@ function mapPanels(node: LayoutNode, fn: (panel: Panel) => Panel): LayoutNode {
   return node.kind === 'tabs'
     ? { ...node, panels: node.panels.map(fn) }
     : { ...node, children: node.children.map((child) => mapPanels(child, fn)) }
+}
+
+const groupsOf = (node: LayoutNode): TabGroup[] =>
+  node.kind === 'tabs' ? [node] : node.children.flatMap(groupsOf)
+
+function replaceGroup(node: LayoutNode, old: TabGroup, next: TabGroup): LayoutNode {
+  if (node === old) return next
+  return node.kind === 'tabs'
+    ? node
+    : { ...node, children: node.children.map((child) => replaceGroup(child, old, next)) }
+}
+
+// The first panel of the type comes to the front of its tab group. With none, a new one joins
+// the chart's group, or the first group, so a layout saved before the type existed gains it.
+function showPanel(layout: LayoutNode, type: PanelType, module: string): LayoutNode {
+  const groups = groupsOf(layout)
+  const holder = groups.find((g) => g.panels.some((p) => p.type === type))
+  if (holder) {
+    const active = holder.panels.findIndex((p) => p.type === type)
+    return active === holder.active ? layout : replaceGroup(layout, holder, { ...holder, active })
+  }
+  const host = groups.find((g) => g.panels.some((p) => p.type === 'chart')) ?? groups[0]
+  const ids = new Set(panelsOf(layout).map((p) => p.id))
+  let id = `${module}-${type}`
+  for (let n = 2; ids.has(id); n++) id = `${module}-${type}-${n}`
+  const panels = [...host.panels, { ...newPanel(module, type), id }]
+  return replaceGroup(layout, host, { ...host, panels, active: panels.length - 1 })
 }
 
 function updateWindow(
@@ -108,6 +138,17 @@ export function reduce(state: AppState, action: Action): AppState {
         p.id === action.panelId && p.chart ? { ...p, chart: { ...p.chart, ...action.chart } } : p
       )
       return { ...state, layouts: { ...state.layouts, [action.key]: next } }
+    }
+
+    case 'showPanel': {
+      const window = state.windows[action.window]
+      if (!window) return state
+      const key = visibleLayoutKey(window)
+      const layout = state.layouts[key]
+      const next = layout && showPanel(layout, action.panel, window.activeModule)
+      return next && next !== layout
+        ? { ...state, layouts: { ...state.layouts, [key]: next } }
+        : state
     }
   }
 }

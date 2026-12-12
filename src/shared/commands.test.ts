@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, FOCUS, GRAMMAR, complete, parse } from './commands'
+import { COMMANDS, FOCUS, GRAMMAR, complete, parse, type CommandContext } from './commands'
+import { MAIN_WINDOW } from './defaults'
 
 describe('parse', () => {
   it.each([
@@ -16,7 +17,13 @@ describe('parse', () => {
     ['TEXT +', 'text', null, { size: '+' }],
     ['text bigger', 'text', null, { size: 'bigger' }],
     ['VIEW SPLIT', 'view', null, { view: 'split' }],
-    ['DETACH STUDY', 'detach', null, { module: 'study' }]
+    ['DETACH STUDY', 'detach', null, { module: 'study' }],
+    ['AAPL OC', 'chain', 'AAPL', {}],
+    ['aapl chain', 'chain', 'AAPL', {}],
+    ['SPX OMON GO', 'chain', 'SPX', {}],
+    ['OC', 'chain', null, {}],
+    ['OC C', 'chart', 'OC', {}],
+    ['$OC OC', 'chain', 'OC', {}]
   ])('%s', (input, id, symbol, args) => {
     const result = parse(input)
     expect(result).toMatchObject({ ok: true, symbol, args })
@@ -30,7 +37,8 @@ describe('parse', () => {
     ['THEME', 'needs a theme'],
     ['AAPL THEME DARK', 'THEME does not take a symbol'],
     ['$1ABC', 'not a valid symbol'],
-    ['C 6M 1Y', 'does not understand "1Y"']
+    ['C 6M 1Y', 'does not understand "1Y"'],
+    ['AAPL OC 6M', 'OC does not understand "6M"']
   ])('rejects %j', (input, message) => {
     const result = parse(input)
     expect(result.ok).toBe(false)
@@ -46,9 +54,11 @@ describe('complete', () => {
     ['', []],
     ['A', ['AAPL', 'AMZN']],
     ['$A', ['$AAPL', '$AMZN']],
-    ['C', ['$C', 'CRM']],
+    ['C', ['$C', 'CRM', 'CHAIN']],
+    ['o', ['OC']],
     ['th', ['THEME']],
-    ['AAPL ', ['C']],
+    ['AAPL ', ['C', 'OC']],
+    ['AAPL OC ', []],
     ['AAPL C ', [...ranges, 'CANDLE', 'LINE']],
     ['aapl c 6m ', ['CANDLE', 'LINE']],
     ['AAPL chart 6 months l', ['LINE']],
@@ -65,6 +75,25 @@ describe('complete', () => {
   it('replaces the word being typed and leaves room for the next', () => {
     expect(complete('aapl c 6', recent)[0].text).toBe('aapl c 6M ')
     expect(complete('C', recent)[0].text).toBe('$C ')
+  })
+})
+
+describe('run', () => {
+  const ctx: CommandContext = { window: 'main', state: MAIN_WINDOW, chart: null }
+
+  it('focuses the symbol and shows its option chain', () => {
+    const result = parse('AAPL OC')
+    expect(result.ok && result.command.run(result.symbol, result.args, ctx).actions).toEqual([
+      { type: 'focusSymbol', window: 'main', symbol: 'AAPL' },
+      { type: 'showPanel', window: 'main', panel: 'chain' }
+    ])
+  })
+
+  it("shows the focused symbol's chain when none is given", () => {
+    const result = parse('OMON')
+    expect(result.ok && result.command.run(result.symbol, result.args, ctx).actions).toEqual([
+      { type: 'showPanel', window: 'main', panel: 'chain' }
+    ])
   })
 })
 

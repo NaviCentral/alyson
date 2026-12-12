@@ -44,7 +44,9 @@ describe('movePanel', () => {
   })
 
   it('leaves the layout alone when a lone panel is dropped on its own group', () => {
-    expect(movePanel(trade, 'trade-chart', { group: 'trade-chart', edge: 'left' })).toBe(trade)
-    expect(movePanel(trade, 'trade-chart', { group: 'trade-chart' })).toBe(trade)
+    expect(movePanel(trade, 'trade-watchlist', { group: 'trade-watchlist', edge: 'left' })).toBe(
+      trade
+    )
+    expect(movePanel(trade, 'trade-watchlist', { group: 'trade-watchlist' })).toBe(trade)
   })
 })

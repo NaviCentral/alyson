@@ -15,6 +15,7 @@ export interface PanelProps {
 export const PANELS: Record<PanelType, (props: PanelProps) => React.JSX.Element> = {
   watchlist: WatchlistPanel,
   chart: ChartPanel,
+  chain: Placeholder,
   positions: Placeholder,
   orders: Placeholder,
   ticket: Placeholder,

@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type { LayoutNode, Panel } from '../../../shared/layout'
-import type { AppState, LayoutKey, WindowState } from '../../../shared/state'
+import {
+  visibleLayoutKey,
+  type AppState,
+  type LayoutKey,
+  type WindowState
+} from '../../../shared/state'
 import { currentWindowId, useAppState } from '../store'
 
 export interface PanelTarget {
@@ -15,10 +20,6 @@ export function findPanel(node: LayoutNode, match: (panel: Panel) => boolean): P
     if (found) return found
   }
   return undefined
-}
-
-export function visibleLayoutKey(window: WindowState): LayoutKey {
-  return `${window.activeModule}:${window.view === 'split' ? 'split' : 'full'}`
 }
 
 // Every layout shown in the window, the active module's first.

@@ -1,5 +1,5 @@
 import type { ChartSpec } from './chart'
-import type { LayoutFit, LayoutNode } from './layout'
+import type { LayoutFit, LayoutNode, PanelType } from './layout'
 
 export const MODULES = ['trade', 'study'] as const
 export type ModuleId = (typeof MODULES)[number]
@@ -36,6 +36,11 @@ export interface WindowState {
 
 export type LayoutKey = `${ModuleId}:${LayoutFit}`
 
+// The layout a window shows for its active module.
+export function visibleLayoutKey(window: WindowState): LayoutKey {
+  return `${window.activeModule}:${window.view === 'split' ? 'split' : 'full'}`
+}
+
 export interface AppState {
   // Identifies the current arrangement of screens; layouts and text size are kept per arrangement.
   displayKey: string
@@ -59,3 +64,5 @@ export type Action =
   | { type: 'stepTextSize'; step: 1 | -1 }
   | { type: 'setLayout'; key: LayoutKey; layout: LayoutNode }
   | { type: 'updateChart'; key: LayoutKey; panelId: string; chart: Partial<ChartSpec> }
+  // Brings a panel of this type to the front in the window's active layout, adding one if needed.
+  | { type: 'showPanel'; window: WindowId; panel: PanelType }

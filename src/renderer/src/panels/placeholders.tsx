@@ -30,6 +30,11 @@ const COMING: Record<PanelType, Coming> = {
     heading: 'No chart yet',
     text: 'Charts arrive later in Phase 1, with Massive daily data. Try AAPL C 6M in the command bar.'
   },
+  chain: {
+    icon: <path d="M3.5 6h6M14.5 6h6M3.5 12h6M14.5 12h6M3.5 18h6M14.5 18h6M12 3.5v17" />,
+    heading: 'No option chain yet',
+    text: 'Option chains with streamed greeks arrive in Phase 2 with the Tastytrade connection.'
+  },
   positions: {
     icon: <path d="M12 3.5 3.5 8l8.5 4.5L20.5 8zM3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5" />,
     heading: 'No positions yet',
