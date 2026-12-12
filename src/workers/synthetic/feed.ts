@@ -50,6 +50,10 @@ function hash(text: string): number {
 
 const basePrice = (symbol: string): number => 20 + (hash(symbol) % 48_000) / 100
 
+// Where a symbol's made-up quotes start, so made-up positions can be priced near them.
+export const startPrice = (symbol: string): number =>
+  parseOption(symbol) ? 1 + (hash(symbol) % 1500) / 100 : basePrice(symbol)
+
 function inSession(ms: number, period: CandlePeriod): boolean {
   const { date, minute } = easternParts(ms)
   const day = weekday(date)
@@ -148,8 +152,7 @@ export class SyntheticFeed implements MarketFeed {
   }
 
   private firstQuote(symbol: string): Quote {
-    const option = parseOption(symbol)
-    const last = option ? 1 + (hash(symbol) % 1500) / 100 : basePrice(symbol)
+    const last = startPrice(symbol)
     return {
       symbol,
       bid: round(last - 0.01),
