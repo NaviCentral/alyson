@@ -245,6 +245,12 @@
 
 /* Watchlist */
 
+.watchlist-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+}
+
 .watchlist-panel .sym {
   font-weight: 600;
   letter-spacing: 0.01em;
