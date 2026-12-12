@@ -25,6 +25,8 @@ export function workerHandle<M extends MethodMap<M>, E extends { event: string }
   args: () => string[]
 ): WorkerHandle<M, E> {
   let worker: UtilityProcess | undefined
+  // Set by stop(): the app is quitting, so calls left unanswered are dropped, not failed.
+  let stopped = false
   let nextId = 0
   const pending = new Map<number, Pending>()
   const eventListeners = new Set<(event: E) => void>()
@@ -45,7 +47,10 @@ export function workerHandle<M extends MethodMap<M>, E extends { event: string }
     })
     child.on('exit', (code) => {
       if (worker === child) worker = undefined
-      for (const call of pending.values()) call.reject(new Error(`${serviceName} exited (${code})`))
+      if (!stopped) {
+        for (const call of pending.values())
+          call.reject(new Error(`${serviceName} exited (${code})`))
+      }
       pending.clear()
     })
     for (const listener of startListeners) listener()
@@ -56,6 +61,8 @@ export function workerHandle<M extends MethodMap<M>, E extends { event: string }
     call(method, ...params) {
       const id = nextId++
       return new Promise((resolve, reject) => {
+        // Never start the process again while the app is quitting.
+        if (stopped) return
         pending.set(id, { resolve: resolve as (value: unknown) => void, reject })
         start().postMessage({ id, method, params })
       })
@@ -69,6 +76,7 @@ export function workerHandle<M extends MethodMap<M>, E extends { event: string }
       return () => startListeners.delete(listener)
     },
     stop() {
+      stopped = true
       worker?.kill()
     }
   }
