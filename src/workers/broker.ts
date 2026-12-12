@@ -1,4 +1,11 @@
-import type { BrokerEvent, BrokerMethods, BrokerStatus } from '../shared/broker'
+import type { AlertFiring } from '../shared/alerts'
+import {
+  subscriptionKey,
+  type BrokerEvent,
+  type BrokerMethods,
+  type BrokerStatus,
+  type Quote
+} from '../shared/broker'
 import { AlertEngine } from './alerts'
 import type { FeedEvents, MarketFeed } from './feed'
 import { emit, serve } from './serve'
@@ -18,14 +25,17 @@ const version = process.argv[2] ?? '0'
 const synthetic = process.argv.includes('--synthetic-feed')
 
 const alerts = new AlertEngine()
+const fire = (firings: AlertFiring[]): void => {
+  for (const firing of firings) emit<BrokerEvent>({ event: 'alert', firing })
+}
+const heldQuote = (symbol: string): Quote | undefined =>
+  feed.latest([subscriptionKey({ kind: 'quote', symbol })]).quotes[0]
 
 // Production, read-only by the owner's decision (docs/PLAN.md, Brokers): the OAuth client
 // entered here has only the `read` scope, so nothing in this process can place an order.
 const session = new TastytradeSession('production', `alyson/${version}`, () => publish())
 const events: FeedEvents = {
-  tick: (quote) => {
-    for (const firing of alerts.onQuote(quote)) emit<BrokerEvent>({ event: 'alert', firing })
-  },
+  tick: (quote) => fire(alerts.onQuote(quote)),
   batch: (batch) => emit<BrokerEvent>({ event: 'market', batch }),
   state: () => publish()
 }
@@ -73,5 +83,5 @@ serve<BrokerMethods>({
   setSubscriptions: (subscriptions) => feed.setSubscriptions(subscriptions),
   candles: (key) => feed.candles(key),
   latest: (keys) => feed.latest(keys),
-  setAlertRules: (rules) => alerts.setRules(rules)
+  setAlertRules: (rules) => fire(alerts.setRules(rules, heldQuote))
 })

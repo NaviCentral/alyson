@@ -6,7 +6,9 @@ import type { Quote } from './broker'
 export interface AlertRule {
   id: string
   symbol: string
-  // 'above' fires when the price moves from below `level` to at or above it; 'below' the reverse.
+  // 'above' fires when the price is at or above `level`, at once if it already is when the rule
+  // is set; 'below' the reverse. Every trade counts, in any session: pre-market, after hours
+  // and overnight (docs/PLAN.md, Decisions).
   condition: 'above' | 'below'
   level: number
   // Which price is watched: the last trade, or the middle of the bid and ask.
@@ -33,7 +35,7 @@ export interface AlertFiring {
   symbol: string
   condition: AlertRule['condition']
   level: number
-  // The price that crossed the level.
+  // The price that reached the level.
   price: number
   // Milliseconds since the epoch.
   at: number

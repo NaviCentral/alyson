@@ -73,11 +73,39 @@ describe('AlertEngine', () => {
     ])
   })
 
-  it('never fires on the first price after a rule is set', () => {
-    // Already past the level: it waits for the price to go back and come through again.
-    expect(run(engineWith(rule()), [605, 606, 600, 599.9, 600])).toEqual([4])
-    expect(run(engineWith(rule()), [600, 600])).toEqual([])
-    expect(run(engineWith(rule({ condition: 'below', level: 580 })), [570, 575])).toEqual([])
+  it('fires on the first price when the rule is set past its level', () => {
+    // Then a repeating rule waits for the price to go back and come through again.
+    expect(run(engineWith(rule()), [605, 606, 600, 599.9, 600])).toEqual([0, 4])
+    expect(run(engineWith(rule()), [600, 600])).toEqual([0])
+    expect(run(engineWith(rule({ condition: 'below', level: 580 })), [570, 575])).toEqual([0])
+  })
+
+  it('checks a new rule against the quote already held, when it is set', () => {
+    // After hours a quote may not change again for hours.
+    const engine = new AlertEngine()
+    const held = (symbol: string): Quote | undefined =>
+      symbol === 'SPY' ? quote(705.7) : undefined
+    expect(
+      engine.setRules(
+        [rule({ id: 'a', level: 704 }), rule({ id: 'b', level: 706 }), rule({ symbol: 'QQQ' })],
+        held,
+        1_765_000_000_000
+      )
+    ).toEqual([
+      {
+        ruleId: 'a',
+        symbol: 'SPY',
+        condition: 'above',
+        level: 704,
+        price: 705.7,
+        at: 1_765_000_000_000
+      }
+    ])
+    // The same rules again, or with one more, do not fire it twice.
+    expect(engine.setRules([rule({ id: 'a', level: 704 })], held)).toEqual([])
+    expect(
+      engine.setRules([rule({ id: 'a', level: 704 }), rule({ id: 'c', level: 700 })], held)
+    ).toMatchObject([{ ruleId: 'c' }])
   })
 
   it('fires a one-time rule once', () => {
@@ -135,24 +163,25 @@ describe('AlertEngine', () => {
   it('ignores missing and unusable prices', () => {
     const engine = engineWith(rule({ id: 'last' }), rule({ id: 'mid', price: 'mid' }))
     expect(run(engine, [null, Number.NaN, Infinity, 0, -1])).toEqual([])
-    // Nothing usable yet, so the first real price is still the first observation.
-    expect(run(engine, [605])).toEqual([])
+    // Nothing usable yet, so both rules are still armed for the first real price.
+    expect(run(engine, [605])).toEqual([0])
     engine.onQuote(quote(599, { bid: 599, ask: 599.02 }))
     // No bid: no middle, so only the last trade counts.
     expect(engine.onQuote(quote(601, { bid: 0, ask: 601 })).map((f) => f.ruleId)).toEqual(['last'])
   })
 
-  it('keeps a rule armed through a new set of rules unless its level changed', () => {
+  it('keeps the state of a rule through a new set of rules unless its level changed', () => {
     const engine = engineWith(rule())
-    engine.onQuote(quote(599))
+    expect(run(engine, [601])).toEqual([0])
     engine.setRules([rule(), rule({ id: 'r2', symbol: 'QQQ' })])
-    expect(run(engine, [600])).toEqual([0])
+    // Still waiting for the price to go back below the level.
+    expect(run(engine, [602])).toEqual([])
 
     const moved = engineWith(rule())
-    moved.onQuote(quote(599))
-    moved.setRules([rule({ level: 598 })])
-    // The new level starts over, so a price already past it does not fire.
-    expect(run(moved, [600])).toEqual([])
+    expect(run(moved, [601])).toEqual([0])
+    moved.setRules([rule({ level: 602 })])
+    // The new level starts over.
+    expect(run(moved, [602])).toEqual([0])
   })
 
   it('leaves out inactive rules and other symbols', () => {

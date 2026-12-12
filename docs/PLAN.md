@@ -8,13 +8,12 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
 - **Branch:** `phase-2-tastytrade`
-- **Next step:** all five streams are merged into `phase-2-tastytrade`; the live watchlist and chart header are checked against Tastytrade's real stream on Kusanagi. The owner checks the rest by hand on Kusanagi, then on Willow, and CI must be green on both systems before the merge to `main`:
-  - 1D and 5D charts fill from the stream, and `SPY C 5D OVER` draws the last five sessions overlaid with a median line.
-  - `SPY OC` shows the option chain with bid, ask, delta and IV.
-  - The Positions panel matches Tastytrade's own figures for positions, balances and day P/L.
-  - `SPY ALERT > …` fires a desktop notification and lands in the alert log.
+- **Next step:** the owner's checks on Kusanagi passed for the 1D and 5D charts, `SPY C 5D OVER`, `SPY OC` and the Positions panel. Still to do before the merge to `main`:
+  - On Kusanagi, an alert at a level the price is already past fires a desktop notification at once and lands in the alert log. The two rules from the first try (SPY above 704 and above 706) are still on, so on the next start "above 704" should fire straight away while SPY's last trade is above it.
+  - The same checks on Willow, and CI green on both systems.
+  - The owner's answer on extended and overnight trading in the watchlist and charts (Open questions).
 
-  Tick each Phase 2 box when its check passes.
+  Tick the alert box when its check passes.
 
 ### Log
 
@@ -35,6 +34,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Phase 2 foundations: broker types and window API (`src/shared/broker.ts`), a broker utility process beside the services one (both on one request protocol), the Tastytrade OAuth and REST client with no automatic retry of refused credentials, merged market data subscriptions across windows, Settings → Brokers, the title bar's account chip, and key storage on Electron's async `safeStorage` calls (the deprecation warning is gone). 108 tests.
 - 2026-12-11: Owner created the read-only OAuth client and connected on Kusanagi: the OAuth refresh and the account read work against Tastytrade's production API. Added a `--synthetic-feed` development mode and the alert hooks, then started streams Q, P, O, V and A.
 - 2026-12-11: Streams Q, P, O, V and A merged into `phase-2-tastytrade` (315 tests). First run against Tastytrade's live stream on Kusanagi: quotes arrive over DXLink. After the close the stream moves to the next day, so its previous close becomes the latest session's own close; quotes now carry the sessions their prices belong to, and one rule shows the live trade in regular hours and otherwise the latest close against the close before it. A window joining a subscription that is already running now gets the latest values at once instead of waiting for the next change.
+- 2026-12-11: Owner's checks on Kusanagi passed for charts, the session overlay, the option chain and positions. Alerts did not fire: a rule set while the price was already past its level waited for a crossing, and after the close no trade came to make one. A rule now fires as soon as the price is at or past its level, checked against the quote already held when the rule is set; checked end to end in the built app with the synthetic feed. Owner decision: alerts watch every session, after hours and overnight included, because US trading now runs 23/5.
 
 ## Decisions
 
@@ -94,10 +94,10 @@ This file is the source of truth for what has been decided and how far the build
   - The command bar sits at the bottom of the window, above the status bar (owner's choice).
 - **Text size.** Five presets and no free-form value: smallest, small, normal, bigger, biggest. Starting values are 85%, 92%, 100%, 112% and 125%, to be tuned in phase 1. The preset scales text everywhere, including chart labels, along with the row heights and padding that depend on it; it does not scale chart geometry or line weights. Smallest usable panel sizes are measured in text units, so larger text folds panels into tabs sooner and nothing is clipped. The choice is set from settings or a command and is saved per display arrangement.
 - **Execution safety.** Claude fills in an order ticket and never sends an order. Fixed code checks the ticket against size and price limits, and the user confirms with a keypress. The agent that reads news has no order tools. Orders go to sandbox or paper accounts before live ones.
-- **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log.
+- **Alerts.** Desktop notifications only (no email or SMS), evaluated by fixed code against the live stream, with an in-app alert log. Alerts watch every session: pre-market, regular hours, after hours and overnight, because US trading now runs 23 hours a day on weekdays (owner, 2026-12-11). A rule fires when the price is at or past its level, at once if it already is when the rule is set.
 - **Themes.** Every colour is a named token. Built-in themes: dark, light, colorblind (deuteranopia; blue and orange candles, hollow versus filled bodies) and high-contrast. Custom themes are stored in SQLite and travel with exports.
 - **Concurrency.** The window never waits on work. Broker streams, database writes, feed fetching and Claude calls run outside the UI process, in Electron utility processes or worker threads. Independent requests run in parallel (several brokers, several feeds, several symbols). Briefings and research can fan out to Claude subagents, for example one per news category, with a cap on how many run at once because they draw on the subscription's limits.
-- **Trading session.** One trading day's regular hours on the symbol's exchange: 9:30 a.m. to 4:00 p.m. Eastern for US stocks, ETFs and options. "The last five sessions" means the last five trading days, skipping weekends and market holidays. Pre-market and after-hours trading are left out unless asked for.
+- **Trading session.** One trading day's regular hours on the symbol's exchange: 9:30 a.m. to 4:00 p.m. Eastern for US stocks, ETFs and options. "The last five sessions" means the last five trading days, skipping weekends and market holidays. Pre-market, after-hours and overnight trading are left out of charts and the day's change unless asked for; alerts watch them (see Alerts).
 - **Backup.** Export and import of the SQLite file as a single snapshot, plus CSV export.
 
 ### Brokers
@@ -174,10 +174,10 @@ Gaps found in Phase 1 that do not block the merge:
 ### Phase 2: Tastytrade and live data
 
 - [x] Tastytrade login through the read-only production client, with the client secret and refresh token in the keychain
-- [ ] Streaming quotes and intraday bars
-- [ ] Option chains and greeks
-- [ ] Accounts and positions
-- [ ] Session-overlay charts with derived lines (the "last 5 days overlaid with a median line" example)
+- [x] Streaming quotes and intraday bars
+- [x] Option chains and greeks
+- [x] Accounts and positions
+- [x] Session-overlay charts with derived lines (the "last 5 days overlaid with a median line" example)
 - [ ] Alert engine for price and level rules, desktop notifications, alert log
 
 ### Phase 3: Natural language and macros
@@ -239,8 +239,10 @@ These can only be done by the account holder.
 - ESLint 9 is deprecated, but ESLint 10 has to wait until `eslint-plugin-react` supports it (7.37.5 does not).
 - `npm audit` reports 12 findings (11 moderate, 1 high, `tar`), all in `electron-builder`'s own dependencies, which run only while building installers. None ship in the app (`npm audit --omit=dev` is clean). The `tar` fix needs `tar` 8, which `electron-builder` 26 does not accept. Recheck when `electron-builder` 27 is stable.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
-- Alerts on the last trade also see pre-market and after-hours trades, because Tastytrade's Trade event includes them. Decide whether alerts should watch regular hours only, as charts and the watchlist do.
+- With US trading at 23/5, should the watchlist and chart header show the latest trade from any session (with its change from the last regular close and which session it came from), and charts offer extended and overnight hours? Today they show regular hours only.
+- Tastytrade's Trade event carries after-hours trades (seen on 2026-12-11). Check on a weekday night that it carries overnight trades too; if not, alerts on the last trade need whichever event does.
 - Repeating alerts have no cooldown, so a choppy price can fire one several times a minute.
+- A repeating alert still past its level fires again each time the app starts, because the engine's state is not saved.
 - The overlay's median includes today's unfinished session, so it jumps where today's bars end. Leave today out of the median, or keep it?
 - Overlays use absolute prices and only 5D can be overlaid. A percent-change mode and longer "typical day" overlays (10 or 20 sessions) are possible.
 - Positions and balances are read every 30 seconds while shown; Tastytrade publishes no request limits.

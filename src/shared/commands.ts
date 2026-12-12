@@ -394,7 +394,7 @@ export const COMMANDS: CommandSpec[] = [
     id: 'alert',
     codes: ['ALERT', 'ALRT'],
     takesSymbol: true,
-    summary: 'Alert when the price crosses a level (once, unless REPEAT)',
+    summary: 'Alert when the price reaches a level (once, unless REPEAT)',
     args: [{ ...condition, required: true }, { ...level, required: true }, basis, repeat],
     example: 'SPY ALERT > 600',
     describe: (symbol, args) =>

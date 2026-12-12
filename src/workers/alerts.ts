@@ -17,9 +17,10 @@ function rearmMargin(level: number): number {
 interface Watch {
   rule: AlertRule
   margin: number
-  // Whether reaching the level fires now. null until the first price after the rule was set, so
-  // a rule set while the price is already past its level waits for a real crossing.
-  armed: boolean | null
+  // Whether reaching the level fires now. A rule starts armed, so one set while the price is
+  // already past its level fires on the first price. The state lives only in this process, so a
+  // repeating rule still past its level fires again after the app restarts.
+  armed: boolean
 }
 
 // A rule keeps its state through a new set of rules unless what it watches has changed.
@@ -31,17 +32,13 @@ function step(watch: Watch, price: number): boolean {
   const { condition, level } = watch.rule
   // At or past the level in the rule's direction when this is not negative.
   const past = condition === 'above' ? price - level : level - price
-  if (watch.armed === null) {
-    watch.armed = past < -AT_LEVEL
+  if (!watch.armed) {
+    if (past < -watch.margin) watch.armed = true
     return false
   }
-  if (watch.armed) {
-    if (past < -AT_LEVEL) return false
-    watch.armed = false
-    return true
-  }
-  if (past < -watch.margin) watch.armed = true
-  return false
+  if (past < -AT_LEVEL) return false
+  watch.armed = false
+  return true
 }
 
 // Checks every quote against the active rules. Runs on every quote, so it does no more than a
@@ -52,7 +49,13 @@ export class AlertEngine {
   // rules sent before it heard of the firing cannot make one fire twice.
   private readonly spent = new Set<string>()
 
-  setRules(rules: readonly AlertRule[]): void {
+  // Takes a new set of rules and checks them against the quotes already held, because outside
+  // trading hours a symbol may not tick again for hours. Returns the rules that fire.
+  setRules(
+    rules: readonly AlertRule[],
+    held: (symbol: string) => Quote | undefined = () => undefined,
+    now = Date.now()
+  ): AlertFiring[] {
     const previous = new Map<string, Watch>()
     for (const watches of this.bySymbol.values()) {
       for (const watch of watches) previous.set(stateKey(watch.rule), watch)
@@ -66,17 +69,29 @@ export class AlertEngine {
       const watch: Watch = {
         rule,
         margin: rearmMargin(rule.level),
-        armed: previous.get(stateKey(rule))?.armed ?? null
+        armed: previous.get(stateKey(rule))?.armed ?? true
       }
       const watches = this.bySymbol.get(rule.symbol)
       if (watches) watches.push(watch)
       else this.bySymbol.set(rule.symbol, [watch])
     }
     for (const id of this.spent) if (!active.has(id)) this.spent.delete(id)
+    // A rule that kept its state has already seen the held quote, and stepping on the same price
+    // twice changes nothing.
+    const firings: AlertFiring[] = []
+    for (const symbol of [...this.bySymbol.keys()]) {
+      const quote = held(symbol)
+      if (quote) firings.push(...this.check(quote, now))
+    }
+    return firings
   }
 
   // The rules this quote fires, if any.
   onQuote(quote: Quote): AlertFiring[] {
+    return this.check(quote, quote.time)
+  }
+
+  private check(quote: Quote, at: number): AlertFiring[] {
     const watches = this.bySymbol.get(quote.symbol)
     if (!watches) return []
     const firings: AlertFiring[] = []
@@ -84,7 +99,7 @@ export class AlertEngine {
       const price = watchedPrice(quote, watch.rule.price)
       if (price === null || !step(watch, price)) continue
       const { id, symbol, condition, level, once } = watch.rule
-      firings.push({ ruleId: id, symbol, condition, level, price, at: quote.time })
+      firings.push({ ruleId: id, symbol, condition, level, price, at })
       if (once) this.spent.add(id)
     }
     if (firings.length && this.spent.size) {
