@@ -3,6 +3,7 @@ import type { ChartSpec } from './chart'
 export const PANEL_TYPES = [
   'watchlist',
   'chart',
+  'chain',
   'positions',
   'orders',
   'ticket',
@@ -28,6 +29,7 @@ export const PANEL_SPECS: Record<PanelType, PanelTypeSpec> = {
   chart: { title: 'Chart', minWidthEm: 30, minHeightEm: 16, priority: 100 },
   ticket: { title: 'Order ticket', minWidthEm: 20, minHeightEm: 22, priority: 90 },
   watchlist: { title: 'Watchlist', minWidthEm: 18, minHeightEm: 12, priority: 80 },
+  chain: { title: 'Option chain', minWidthEm: 28, minHeightEm: 14, priority: 75 },
   positions: { title: 'Positions', minWidthEm: 30, minHeightEm: 8, priority: 70 },
   research: { title: 'Research', minWidthEm: 28, minHeightEm: 16, priority: 70 },
   alerts: { title: 'Alerts', minWidthEm: 18, minHeightEm: 8, priority: 60 },

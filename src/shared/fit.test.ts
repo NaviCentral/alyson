@@ -77,7 +77,7 @@ describe('fitLayout', () => {
     const fitted = fitLayout(trade, { width: 900, height: 900 }, EM, GAP)
     expect(fitted.kind).toBe('split')
     const drawn = groups(fitted, 900, 900).map((g) => g.panels)
-    expect(drawn).toContainEqual(['trade-chart'])
+    expect(drawn).toContainEqual(['trade-chart', 'trade-chain'])
     expect(drawn).toContainEqual(['trade-positions', 'trade-orders', 'trade-watchlist'])
     expect(drawn).toContainEqual(['trade-ticket'])
   })

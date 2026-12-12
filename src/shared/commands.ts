@@ -162,6 +162,19 @@ export const COMMANDS: CommandSpec[] = [
     }
   },
   {
+    id: 'chain',
+    // OMON is Bloomberg's option monitor.
+    codes: ['OC', 'CHAIN', 'OMON'],
+    takesSymbol: true,
+    summary: 'Option chain for a symbol',
+    args: [],
+    example: 'AAPL OC',
+    describe: (symbol) => ['Option chain', symbol].filter(Boolean).join(' · '),
+    run: (symbol, _, ctx) => ({
+      actions: [...focus(symbol, ctx), { type: 'showPanel', window: ctx.window, panel: 'chain' }]
+    })
+  },
+  {
     id: 'trade',
     codes: ['TRADE'],
     takesSymbol: false,

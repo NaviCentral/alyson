@@ -48,7 +48,7 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-const basePrice = (symbol: string): number => 20 + (hash(symbol) % 48_000) / 100
+export const basePrice = (symbol: string): number => 20 + (hash(symbol) % 48_000) / 100
 
 // Where a symbol's made-up quotes start, so made-up positions can be priced near them.
 export const startPrice = (symbol: string): number =>
