@@ -51,7 +51,9 @@ export interface SessionPrice {
   base: number | null
   baseDate: string | null
   change: number | null
-  // The session the trade came from; null when the quote does not say when it traded.
+  // When it traded, and the session that was; both null when the quote does not say. The session
+  // is also null for a trade stamped outside every session.
+  time: number | null
   session: TradingSession | null
   // True while that session is still trading.
   live: boolean
@@ -78,6 +80,7 @@ export function sessionPrice(
       base: prevClose,
       baseDate: null,
       change,
+      time: null,
       session: null,
       live: true
     }
@@ -102,6 +105,7 @@ export function sessionPrice(
     base,
     baseDate,
     change: base ? ((last - base) / base) * 100 : null,
+    time: lastTime,
     session,
     live: session !== null && session === tradingSession(now) && now - lastTime < SESSION_SPAN_MS
   }

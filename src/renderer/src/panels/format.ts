@@ -1,3 +1,6 @@
+import { dateToTime } from '../../../shared/market'
+import { SESSION_NAMES, type SessionPrice } from '../../../shared/quotes'
+
 const decimals = (digits: number): Intl.NumberFormat =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
@@ -26,3 +29,28 @@ export const formatSession = (time: number): string =>
   })
 
 export const percentChange = (now: number, before: number): number => (now / before - 1) * 100
+
+const TRADE_TIME = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  weekday: 'short',
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23'
+})
+
+// The hover text for a streamed price: when it traded, in which session, and what its change is
+// measured from.
+export function describeTrade({ time, session, base, baseDate }: SessionPrice): string {
+  const when =
+    time === null
+      ? 'The stream does not say when this traded'
+      : `Last trade ${TRADE_TIME.format(time)} ET, ${session ? SESSION_NAMES[session].toLowerCase() : 'outside the trading sessions'}`
+  const from =
+    base === null
+      ? null
+      : `Change from the ${baseDate ? formatSession(dateToTime(baseDate)) : 'previous'} close of ${formatPrice(base)}`
+  return [when, from].filter(Boolean).join('\n')
+}

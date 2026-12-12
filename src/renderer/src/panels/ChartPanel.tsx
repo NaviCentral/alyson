@@ -44,7 +44,14 @@ import {
   type TimelineData
 } from './chartData'
 import { ChartView } from './chartView'
-import { formatPrice, formatSession, formatSigned, formatVolume, percentChange } from './format'
+import {
+  describeTrade,
+  formatPrice,
+  formatSession,
+  formatSigned,
+  formatVolume,
+  percentChange
+} from './format'
 import { MarketEmpty } from './MarketEmpty'
 import type { PanelProps } from './registry'
 import { SessionTag } from './SessionTag'
@@ -365,20 +372,16 @@ function ChartQuote({
   const base = priced ? priced.base : (data?.base ?? null)
   const change =
     last !== null && base ? { points: last - base, percent: percentChange(last, base) } : null
+  const trade = priced ? describeTrade(priced) : undefined
   return (
     <span className="chart-quote">
       <strong>{symbol ?? 'No symbol'}</strong>
-      {last !== null && <span className="chart-last num">{formatPrice(last)}</span>}
-      {priced && (
-        <SessionTag
-          session={priced.session}
-          detail={
-            priced.base !== null && priced.baseDate
-              ? `Change from the ${priced.baseDate} close of ${formatPrice(priced.base)}`
-              : undefined
-          }
-        />
+      {last !== null && (
+        <span className="chart-last num" title={trade}>
+          {formatPrice(last)}
+        </span>
       )}
+      {priced && <SessionTag session={priced.session} title={trade} />}
       {change && showChange && (
         <span className={`num delta ${change.points >= 0 ? 'pos' : 'neg'}`}>
           {formatSigned(change.points)} ({formatSigned(change.percent)}%)

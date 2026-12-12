@@ -7,7 +7,7 @@ import { useBrokerStatus } from '../broker/status'
 import { DataTable, type Column } from '../components/DataTable'
 import { PanelHeader } from '../layout/PanelHeader'
 import { currentWindowId, dispatch, useWindow } from '../store'
-import { formatPrice, formatSigned, percentChange } from './format'
+import { describeTrade, formatPrice, formatSigned, percentChange } from './format'
 import { MarketEmpty } from './MarketEmpty'
 import { SessionTag } from './SessionTag'
 import { useSessionNow } from '../shell/market'
@@ -19,8 +19,9 @@ interface Row {
   last: number | null
   change: number | null
   closes: number[]
-  // The session the streamed last trade came from.
+  // The session the streamed last trade came from, and its hover text.
   session?: TradingSession | null
+  trade?: string
 }
 
 // From Massive's daily bars: the last close, its change, and the month's closes.
@@ -51,6 +52,7 @@ function liveRow(
         last: priced.price,
         change: priced.change,
         session: priced.session,
+        trade: describeTrade(priced),
         live: priced.live
       }
     : { ...row, live: false }
@@ -87,10 +89,10 @@ const COLUMNS: Column<Row>[] = [
       row.last === null ? (
         '–'
       ) : (
-        <>
+        <span title={row.trade}>
           <SessionTag session={row.session} />
           {formatPrice(row.last)}
-        </>
+        </span>
       )
   },
   {
