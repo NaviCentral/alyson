@@ -2,6 +2,7 @@ import type { Panel, PanelType } from '../../../shared/layout'
 import type { LayoutKey } from '../../../shared/state'
 import { ChartPanel } from './ChartPanel'
 import { Placeholder } from './placeholders'
+import { PositionsPanel } from './PositionsPanel'
 import { WatchlistPanel } from './WatchlistPanel'
 
 export interface PanelProps {
@@ -15,7 +16,7 @@ export interface PanelProps {
 export const PANELS: Record<PanelType, (props: PanelProps) => React.JSX.Element> = {
   watchlist: WatchlistPanel,
   chart: ChartPanel,
-  positions: Placeholder,
+  positions: PositionsPanel,
   orders: Placeholder,
   ticket: Placeholder,
   alerts: Placeholder,

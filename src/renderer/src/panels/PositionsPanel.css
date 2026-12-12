@@ -1,0 +1,81 @@
+/* Positions panel. .positions-account and .positions-summary are drawn into the panel header,
+   outside .positions-panel. Prices and P/L update live, so nothing here animates. */
+
+.positions-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.positions-panel tbody tr {
+  cursor: pointer;
+}
+
+.positions-panel .sym {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.positions-panel .contract {
+  margin-left: 0.6em;
+  font-size: 0.92em;
+  color: var(--text-2);
+}
+
+.positions-panel .delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.positions-panel .delta::before {
+  font-size: 0.65em;
+}
+
+.positions-panel .delta.pos::before {
+  content: '▲';
+  color: var(--up);
+}
+
+.positions-panel .delta.neg::before {
+  content: '▼';
+  color: var(--down);
+}
+
+.positions-account {
+  padding: 0.3em 0.55em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font: 500 0.86rem/1.2 var(--font-ui);
+  transition: border-color var(--motion) ease;
+}
+
+.positions-account:hover {
+  border-color: var(--border-strong);
+}
+
+/* One line high: an item that does not fit wraps onto a second line, which is hidden. */
+.positions-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 1.2rem;
+  min-width: 0;
+  height: 1.5em;
+  overflow: hidden;
+  font-size: 0.86rem;
+  line-height: 1.5em;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.positions-summary strong {
+  margin-left: 0.5em;
+  font: 500 1.05em/1.5em var(--font-num);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+}
