@@ -15,6 +15,7 @@ Read [docs/PLAN.md](docs/PLAN.md) before doing anything. Its Status section says
   `npm run build && npx electron . --data-dir=<temp dir> --capture=<file.png>`
   Add `--capture-actions='<JSON array of actions>'` to change state first (for example `[{"type":"setView","window":"main","view":"split"}]`), or `--capture-ui=settings` to open the settings dialog.
 - Do not run `npm run dev` or open app windows while the owner may be using the machine, unless they ask.
+- To see what Tastytrade's market data stream sends, set `ALYSON_FEED_LOG` to a file path before starting the app. The server's field confirmation and the raw Trade, TradeETH and Summary events are appended to it, one JSON object a line. It holds market data only, no tokens.
 
 ## Layout
 

@@ -332,7 +332,7 @@ describe('Tastytrade feed: data', () => {
       'Quote',
       ['Quote', 'AAPL', 199.5, 199.52, 300, 'NaN', 'Quote', 'MSFT', 410, 410.1, 100, 200],
       'Trade',
-      ['Trade', 'AAPL', 199.51, 50, 9_000_000, START],
+      ['Trade', 'AAPL', 199.51, 50, 9_000_000, START, false],
       'Summary',
       ['Summary', 'AAPL', 20798, 197, 201, 196.5, 'NaN', 20797, 198.25]
     ])
@@ -355,7 +355,7 @@ describe('Tastytrade feed: data', () => {
   it('hands over the latest quote it holds, for a window joining a running subscription', async () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
-    socket.data(['Trade', ['Trade', 'AAPL', 199.51, 50, 9_000_000, START]])
+    socket.data(['Trade', ['Trade', 'AAPL', 199.51, 50, 9_000_000, START, false]])
     const latest = t.feed.latest(['quote:AAPL', 'quote:MSFT', 'greeks:AAPL'])
     expect(latest.quotes.map((q) => [q.symbol, q.last])).toEqual([['AAPL', 199.51]])
     expect(latest.greeks).toEqual([])
@@ -368,7 +368,7 @@ describe('Tastytrade feed: data', () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
     for (let i = 0; i < 20; i++) {
-      socket.data(['Trade', ['Trade', 'AAPL', 100 + i, 1, 1000 + i, START + i]])
+      socket.data(['Trade', ['Trade', 'AAPL', 100 + i, 1, 1000 + i, START + i, false]])
       await t.advance(50)
     }
     await t.advance(250)
@@ -385,7 +385,7 @@ describe('Tastytrade feed: data', () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
     t.feed.setSubscriptions([])
-    socket.data(['Trade', ['Trade', 'AAPL', 100, 1, 1000, START]])
+    socket.data(['Trade', ['Trade', 'AAPL', 100, 1, 1000, START, false]])
     await t.advance(250)
     expect(t.ticks).toEqual([])
   })

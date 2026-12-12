@@ -23,8 +23,9 @@ export const EVENT_FIELDS: Record<string, readonly string[]> = {
   Quote: ['eventType', 'eventSymbol', 'bidPrice', 'askPrice', 'bidSize', 'askSize'],
   // dxFeed's Trade carries regular-hours trades and TradeETH extended-hours ones (dxLink
   // asyncapi.yml, TradeEvent and TradeETHEvent); a quote keeps whichever traded last.
-  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'time'],
-  TradeETH: ['eventType', 'eventSymbol', 'price', 'size', 'time'],
+  // extendedTradingHours says which session the last trade came from.
+  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'time', 'extendedTradingHours'],
+  TradeETH: ['eventType', 'eventSymbol', 'price', 'size', 'time', 'extendedTradingHours'],
   Summary: [
     'eventType',
     'eventSymbol',

@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs'
 import {
   subscriptionKey,
   type CandleUpdate,
@@ -87,6 +88,25 @@ export interface FeedDeps {
   random(): number
   setTimer(run: () => void, ms: number): unknown
   clearTimer(timer: unknown): void
+  // Keeps raw stream messages for checking what the server sends.
+  log?(entries: object[]): void
+}
+
+// The events written to the feed log. Quotes and candles are left out: they are many, and what
+// the server sends for them shows on screen.
+const LOGGED_EVENTS = new Set(['Trade', 'TradeETH', 'Summary'])
+
+// ALYSON_FEED_LOG names a file to append the server's field confirmation and the logged events
+// to, one JSON object a line. Market data only: the token never passes through here.
+function fileLog(file: string | undefined): FeedDeps['log'] {
+  if (!file) return undefined
+  return (entries) => {
+    try {
+      appendFileSync(file, entries.map((entry) => `${JSON.stringify(entry)}\n`).join(''))
+    } catch (error) {
+      console.warn(`Could not write the feed log: ${describe(error)}`)
+    }
+  }
 }
 
 const defaultDeps: FeedDeps = {
@@ -94,7 +114,8 @@ const defaultDeps: FeedDeps = {
   now: Date.now,
   random: Math.random,
   setTimer: (run, ms) => setTimeout(run, ms),
-  clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout | undefined)
+  clearTimer: (timer) => clearTimeout(timer as NodeJS.Timeout | undefined),
+  log: fileLog(process.env.ALYSON_FEED_LOG)
 }
 
 export type FeedSession = Pick<TastytradeSession, 'state' | 'run'>
@@ -518,6 +539,7 @@ export class TastytradeFeed implements MarketFeed {
 
   // The fields the server will send, which may differ from those asked for.
   private feedConfig(conn: Connection, fields: unknown): void {
+    this.deps.log?.([{ at: this.deps.now(), type: 'FEED_CONFIG', eventFields: fields }])
     if (typeof fields !== 'object' || fields === null) return
     for (const [type, names] of Object.entries(fields)) {
       if (Array.isArray(names) && names.every((n) => typeof n === 'string')) {
@@ -543,6 +565,10 @@ export class TastytradeFeed implements MarketFeed {
 
   private receiveData(events: FeedEvent[]): void {
     const now = this.deps.now()
+    if (this.deps.log) {
+      const logged = events.filter((event) => LOGGED_EVENTS.has(String(event.eventType)))
+      if (logged.length) this.deps.log(logged.map((event) => ({ at: now, ...event })))
+    }
     for (const event of events) {
       const symbol = event.eventSymbol
       if (typeof symbol !== 'string') continue
