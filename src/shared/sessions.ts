@@ -63,6 +63,13 @@ export function sessionsOf(bars: readonly Bar[]): Session[] {
   return sessions
 }
 
+// Whether the session on an Eastern date has closed by `now`. Early closes are not known yet, so
+// on those days a session counts as open until 16:00.
+export function sessionClosed(date: string, now: number): boolean {
+  const today = easternParts(now)
+  return date < today.date || (date === today.date && today.minute >= CLOSE_MINUTE)
+}
+
 // The overlay's shared axis: each bar's Eastern time of day on one fixed UTC day, so the chart
 // lays sessions over each other and its UTC labels read as Eastern times.
 export const OVERLAY_DAY = Date.UTC(2000, 0, 3) / 1000

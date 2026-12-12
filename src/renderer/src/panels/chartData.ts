@@ -4,6 +4,7 @@ import type { DailyBars } from '../../../shared/market'
 import {
   acrossLines,
   overlaySessions,
+  sessionClosed,
   sessionsOf,
   type AcrossLine,
   type Session
@@ -133,13 +134,16 @@ export function dailyData(result: DailyBars, spec: ChartSpec, symbol: string): T
   )
 }
 
-// The last `count` sessions in `bars`, with the sessions before them as lookback for lines.
+// The last `count` sessions in `bars`, with the sessions before them as lookback for lines. Lines
+// across overlaid sessions leave out a session still trading at `now` (owner, 2026-12-11), so
+// the median does not jump where today's bars end.
 export function intradayData(
   bars: readonly Bar[],
   complete: boolean,
   count: number,
   spec: ChartSpec,
-  symbol: string
+  symbol: string,
+  now: number
 ): ChartData {
   const sessions = sessionsOf(bars)
   const shown = sessions.slice(-count)
@@ -150,7 +154,10 @@ export function intradayData(
     return {
       kind: 'overlay',
       sessions: overlaySessions(shown),
-      lines: acrossLines(shown, spec.across ?? ['median']),
+      lines: acrossLines(
+        shown.filter((s) => sessionClosed(s.date, now)),
+        spec.across ?? ['median']
+      ),
       style: spec.style,
       fitKey,
       last: shown.at(-1)?.bars.at(-1)?.close ?? null,

@@ -53,9 +53,12 @@ describe('intradayData', () => {
     bar('2026-12-10T14:35:00Z', 103)
   ]
   const spec = { ...DEFAULT_CHART, range: '5D' as const, interval: 'minute' as const }
+  const overlay = { ...spec, grouping: 'session' as const }
+  // 5 p.m. Eastern on 2026-12-10, after both sessions closed.
+  const closed = Date.parse('2026-12-10T22:00:00Z')
 
   it('shows the last sessions and compares with the session before them', () => {
-    const data = intradayData(bars, true, 2, { ...spec, derived: [] }, 'SPY')
+    const data = intradayData(bars, true, 2, { ...spec, derived: [] }, 'SPY', closed)
     expect(data.kind === 'intraday' && data.bars.map((b) => b.close)).toEqual([100, 101, 102, 103])
     expect(data.kind === 'intraday' && data.previousClose).toBe(99)
     expect(data.base).toBe(101)
@@ -63,7 +66,7 @@ describe('intradayData', () => {
   })
 
   it('overlays the sessions on one axis with the median across them', () => {
-    const data = intradayData(bars, true, 2, { ...spec, grouping: 'session' }, 'SPY')
+    const data = intradayData(bars, true, 2, overlay, 'SPY', closed)
     if (data.kind !== 'overlay') throw new Error('not an overlay')
     expect(data.sessions.map((s) => s.date)).toEqual(['2026-12-09', '2026-12-10'])
     expect(data.lines).toEqual([
@@ -78,9 +81,21 @@ describe('intradayData', () => {
     ])
   })
 
+  it('leaves a session still trading out of the lines across sessions', () => {
+    const trading = Date.parse('2026-12-10T15:00:00Z')
+    const data = intradayData(bars, true, 2, overlay, 'SPY', trading)
+    if (data.kind !== 'overlay') throw new Error('not an overlay')
+    expect(data.sessions.map((s) => s.date)).toEqual(['2026-12-09', '2026-12-10'])
+    expect(data.lines[0].points).toEqual([
+      { time: OVERLAY_DAY + 570 * 60, value: 100 },
+      { time: OVERLAY_DAY + 955 * 60, value: 101 }
+    ])
+  })
+
   it('keeps the zoom when a bar arrives', () => {
-    const first = intradayData(bars, true, 2, spec, 'SPY')
-    const next = intradayData([...bars, bar('2026-12-10T14:40:00Z', 104)], true, 2, spec, 'SPY')
+    const first = intradayData(bars, true, 2, spec, 'SPY', closed)
+    const more = [...bars, bar('2026-12-10T14:40:00Z', 104)]
+    const next = intradayData(more, true, 2, spec, 'SPY', closed)
     expect(next.fitKey).toBe(first.fitKey)
   })
 })

@@ -465,16 +465,17 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
       : null
   )
   const stream = useBrokerStatus()?.stream
+  const now = useSessionNow()
 
   const data = useMemo(() => {
     if (!symbol) return null
     if (plan) {
       return candles.bars.length
-        ? intradayData(candles.bars, candles.complete, plan.sessions, spec, symbol)
+        ? intradayData(candles.bars, candles.complete, plan.sessions, spec, symbol, now)
         : null
     }
     return daily ? dailyData(daily, spec, symbol) : null
-  }, [symbol, plan, candles, daily, spec])
+  }, [symbol, plan, candles, daily, spec, now])
 
   const [hover] = useState(() => signal<number | null>(null))
   const root = useRef<HTMLDivElement>(null)

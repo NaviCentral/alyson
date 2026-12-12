@@ -6,9 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 3 (Natural language and macros), not started. Phases 1 and 2 are complete and merged to `main`.
-- **Branch:** `main`. Phase 3 work goes on `phase-3-language`, created when it starts.
-- **Next step:** brief the owner on Phase 3. Two Phase 2 checks are still open and do not block it; fix anything they find on `main` or the Phase 3 branch:
+- **Current phase:** 3 (Natural language and macros), in progress. Phases 1 and 2 are complete and merged to `main`.
+- **Branch:** `phase-3-language`
+- **Next step:** agree the shared pieces (macro and template types and tables, the new commands, the Claude service in the services process), then build three streams in parallel: plain language in the command bar with its phrase test, macros and templates with the Library and chart builder, and the research conversation. Two Phase 2 checks are still open and do not block it; fix anything they find on this branch:
   - On Willow, the owner's Phase 2 checks: charts, `SPY C 5D OVER`, `SPY OC`, positions, an alert firing, and the session tags. Tastytrade credentials are per machine, so connect again in Settings → Brokers.
   - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now. Start the app with `ALYSON_FEED_LOG` set (CLAUDE.md, Commands) to see the flags and times the stream sends.
 
@@ -35,6 +35,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner decision: the watchlist and chart header show the latest trade from any session with a tag for its session. The stream now also subscribes to TradeETH, quotes carry the time of their last trade, and the change is measured from the last regular close before that trade. The title bar names the session trading now. Checked in a capture with synthetic after-hours trades; still to be seen on Tastytrade's stream on a weekday.
 - 2026-12-11: Owner's alert check passed on Kusanagi: "SPY above 704" fired at once. The AH tag did not show. Added the trade's time to the hover text over a streamed price, and `ALYSON_FEED_LOG` to write the stream's raw trade and summary events to a file. The log showed that TradeETH sent nothing, and that Trade carried the after-hours trades with `extendedTradingHours` set but times inside regular hours (15:52:11 for SPY and six other stocks, 15:59:59 for three more). Quotes now keep that flag, a flagged trade timed in regular hours or between sessions counts as after hours, and its change is measured from that day's close. Tastytrade's own platform showed the same: SPY last 705.70, +0.41 (+0.06%) from Friday's close, with Monday's volume already started.
 - 2026-12-11: Owner's check passed on Kusanagi: SPY shows 705.70 tagged AH, +0.06%. Owner decided to merge before the Willow checks, which stay open with the weekday session check. Phase 2 complete and merged to `main`.
+- 2026-12-11: Phase 3 started on `phase-3-language`. Owner decisions: commands Claude returns from free-form text wait in the command bar for Enter; Haiku 5.5 is tried first for the command bar; the research conversation can read market data, positions and balances, and the web; macros run by name and are saved with `MACRO <name> <n>` or from the Library; lines across overlaid sessions leave out a session still trading. The overlay's median now does.
 
 ## Decisions
 
@@ -50,7 +51,9 @@ This file is the source of truth for what has been decided and how far the build
 
 - The app calls Claude through the Claude Agent SDK (TypeScript) using the local Claude subscription login, not API credits. Settings keep an API-key option as a fallback.
 - Development sessions use Opus at xhigh effort.
-- In the app, the Study module's research conversation and the briefings use Opus at high effort. The command bar uses a faster model to translate text into commands; this is a trial, and the model is chosen in phase 3.
+- In the app, the Study module's research conversation and the briefings use Opus at high effort. The command bar uses a faster model to translate text into commands: Haiku 5.5 first, measured against a set of phrases the owner would type, and Sonnet 5.5 if it misreads too many (owner, 2026-12-11).
+- Commands Claude returns from free-form text are checked by the parser and shown in the command bar; they run when the user presses Enter (owner, 2026-12-11).
+- The research conversation can read market data, the owner's positions and balances, and the web, with sources shown (owner, 2026-12-11). It has no order tools, and Claude Code's own file and shell tools are switched off.
 - Claude is never in the path of a keystroke, a quote update, an alert or a macro replay.
 
 ### Stack
@@ -66,9 +69,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ### Core design
 
-- **Command grammar.** Bloomberg-like and short: symbol first, then a short function code (`AAPL C 6M` is a six-month chart of AAPL); app commands are just as short (`THEME DARK`, `TEXT +`, `VIEW SPLIT`). Full words work too (`AAPL chart 6 months`). Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel.
+- **Command grammar.** Bloomberg-like and short: symbol first, then a short function code (`AAPL C 6M` is a six-month chart of AAPL); app commands are just as short (`THEME DARK`, `TEXT +`, `VIEW SPLIT`). Full words work too (`AAPL chart 6 months`). Everything the app can do is a typed command. The command bar runs known commands directly and sends only free-form text to Claude, which returns commands. A macro is a saved command sequence and replays without a model call. "This symbol" resolves to the symbol in the focused panel. A macro runs by typing its name like any built-in command, with completion, and its parameters follow the name (`MORNING SPY`); a macro name cannot take a built-in command's code. Macros are saved with `MACRO <name> <n>` from the last n commands, or by picking commands from history in the Library (owner, 2026-12-11).
 - **Chart spec.** A chart is a small declarative spec: data (symbol, window), grouping (for example one series per trading day), derived lines (median, mean, VWAP, moving average, high/low band) and drawing style (candles or line). Keep the derived-line list short; readability comes before features.
-- **Overlaid sessions.** "The last N days overlaid" draws each trading session on top of the others on one time-of-day axis. Each session gets its own colour and opacity from the theme, with the most recent the strongest; candles in an overlay are not coloured by up or down, so direction is shown by hollow versus filled bodies. Derived lines such as the median across sessions at each time are drawn on top in a contrasting colour.
+- **Overlaid sessions.** "The last N days overlaid" draws each trading session on top of the others on one time-of-day axis. Each session gets its own colour and opacity from the theme, with the most recent the strongest; candles in an overlay are not coloured by up or down, so direction is shown by hollow versus filled bodies. Derived lines such as the median across sessions at each time are drawn on top in a contrasting colour, and leave out a session still trading, so today's bars are compared with the finished sessions before them (owner, 2026-12-11).
 - **Two modules.** The app has a Trade module and a Study module, chosen from inside the app by a switcher, a keyboard shortcut or a command. They can be shown one at a time or side by side with a draggable divider.
   - **Trade** is for quick reaction, for example at the market open: watchlists, live charts, chains, positions, order tickets and alerts. Nothing in it waits on Claude.
   - **Study** is for research and building ideas: the research conversation on Opus at high effort, the chart builder, screens, news and briefings, the journal, and the library of macros and templates.
@@ -242,7 +245,6 @@ These can only be done by the account holder.
 - dxFeed's specification puts regular-hours trades in Trade and extended-hours ones in TradeETH, but on Tastytrade after midnight on 2026-12-12 TradeETH sent nothing and Trade carried the after-hours trades, flagged by `extendedTradingHours` and timed inside regular hours. Check on a weekday, with `ALYSON_FEED_LOG` set, whether pre-market, after-hours and overnight trades arrive with times in their own sessions, whether TradeETH ever sends anything, and whether regular-hours trades are flagged false.
 - Repeating alerts have no cooldown, so a choppy price can fire one several times a minute.
 - A repeating alert still past its level fires again each time the app starts, because the engine's state is not saved.
-- The overlay's median includes today's unfinished session, so it jumps where today's bars end. Leave today out of the median, or keep it?
 - Overlays use absolute prices and only 5D can be overlaid. A percent-change mode and longer "typical day" overlays (10 or 20 sessions) are possible.
 - Positions and balances are read every 30 seconds while shown; Tastytrade publishes no request limits.
 - Symbols with a class suffix are written `BRK.B` in the app and `BRK/B` by Tastytrade; nothing converts between them yet.
