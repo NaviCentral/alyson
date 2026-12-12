@@ -117,6 +117,49 @@
   font-weight: 700;
 }
 
+/* Plain words: Claude writes the commands, which wait in the bar for Enter */
+
+.cmd-hint.ask,
+.cmd-hint.asking,
+.cmd-hint.claude {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.cmd-hint.ask::before,
+.cmd-hint.asking::before {
+  content: '';
+  flex: none;
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+  background: var(--accent-solid);
+}
+
+.cmd-hint.asking {
+  color: var(--text-2);
+}
+
+.cmd-hint.asking::before {
+  animation: cmd-asking 0.9s ease-in-out infinite alternate;
+}
+
+.cmd-hint.claude {
+  color: var(--text-2);
+}
+
+.cmd-hint.claude::before {
+  content: 'Claude';
+  flex: none;
+  padding: 0.12em 0.45em;
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.78em;
+  font-weight: 600;
+}
+
 .cmd-spacer {
   flex: 1 1 0;
 }
@@ -509,6 +552,12 @@ button.cmd-keys:hover {
   from {
     opacity: 0;
     transform: translateY(0.6rem) scale(0.985);
+  }
+}
+
+@keyframes cmd-asking {
+  from {
+    opacity: 0.25;
   }
 }
 

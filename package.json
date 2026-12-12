@@ -21,6 +21,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run --passWithNoTests",
+    "eval:commands": "vitest run --config vitest.eval.config.mts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
     "dist": "npm run build && electron-builder",
     "dist:dir": "npm run build && electron-builder --dir",
