@@ -126,10 +126,12 @@ export function ResearchPanel(): React.JSX.Element {
     refocus()
   }
 
+  // Cleared at once so typing can go on; given back if it could not be sent.
   const submit = (): void => {
     const text = draft.trim()
     if (!text || replying) return
-    void research.send(text).then((sent) => sent && setDraft(''))
+    setDraft('')
+    void research.send(text).then((sent) => sent || setDraft((now) => now || text))
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
