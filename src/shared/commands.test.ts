@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, FOCUS, GRAMMAR, complete, parse } from './commands'
+import { COMMANDS, FOCUS, GRAMMAR, complete, parse, type CommandContext } from './commands'
+import { MAIN_WINDOW } from './defaults'
 
 describe('parse', () => {
   it.each([
@@ -16,7 +17,16 @@ describe('parse', () => {
     ['TEXT +', 'text', null, { size: '+' }],
     ['text bigger', 'text', null, { size: 'bigger' }],
     ['VIEW SPLIT', 'view', null, { view: 'split' }],
-    ['DETACH STUDY', 'detach', null, { module: 'study' }]
+    ['DETACH STUDY', 'detach', null, { module: 'study' }],
+    ['SPY C 5D OVER', 'chart', 'SPY', { range: '5D', overlay: 'on' }],
+    [
+      'spy chart 5 days overlay median',
+      'chart',
+      'SPY',
+      { range: '5D', overlay: 'on', across: 'median' }
+    ],
+    ['C OVER MEAN', 'chart', null, { overlay: 'on', across: 'mean' }],
+    ['C NOOVER', 'chart', null, { overlay: 'off' }]
   ])('%s', (input, id, symbol, args) => {
     const result = parse(input)
     expect(result).toMatchObject({ ok: true, symbol, args })
@@ -30,11 +40,48 @@ describe('parse', () => {
     ['THEME', 'needs a theme'],
     ['AAPL THEME DARK', 'THEME does not take a symbol'],
     ['$1ABC', 'not a valid symbol'],
-    ['C 6M 1Y', 'does not understand "1Y"']
+    ['C 6M 1Y', 'does not understand "1Y"'],
+    ['C OVER NOOVER', 'does not understand "NOOVER"'],
+    ['C MED MEAN', 'does not understand "MEAN"']
   ])('rejects %j', (input, message) => {
     const result = parse(input)
     expect(result.ok).toBe(false)
     expect(!result.ok && result.error).toContain(message)
+  })
+})
+
+describe('chart', () => {
+  const ctx: CommandContext = {
+    window: 'main',
+    state: MAIN_WINDOW,
+    chart: { key: 'trade:full', panelId: 'trade-chart' }
+  }
+  const chartOf = (input: string): unknown => {
+    const result = parse(input)
+    if (!result.ok) throw new Error(result.error)
+    const actions = result.command.run(result.symbol, result.args, ctx).actions
+    return actions.find((a) => a.type === 'updateChart')?.chart
+  }
+
+  it.each([
+    // The plan's example: the last five days overlaid with a median line, in one command.
+    ['SPY C 5D OVER', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C OVER', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C 5D OVER MEAN', { range: '5D', interval: 'minute', grouping: 'session', across: ['mean'] }],
+    ['C MED', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C 1D', { range: '1D', interval: 'minute', grouping: 'none' }],
+    ['C 6M', { range: '6M', interval: 'day', grouping: 'none' }],
+    ['C NOOVER', { grouping: 'none' }],
+    ['C LINE', { style: 'line' }]
+  ])('%s', (input, chart) => {
+    expect(chartOf(input)).toEqual(chart)
+  })
+
+  it('says what the overlay command will do', () => {
+    const result = parse('SPY C 5D OVER')
+    expect(result.ok && result.command.describe(result.symbol, result.args)).toBe(
+      'Chart · SPY · 5 days · sessions overlaid · median'
+    )
   })
 })
 
@@ -49,10 +96,11 @@ describe('complete', () => {
     ['C', ['$C', 'CRM']],
     ['th', ['THEME']],
     ['AAPL ', ['C']],
-    ['AAPL C ', [...ranges, 'CANDLE', 'LINE']],
-    ['aapl c 6m ', ['CANDLE', 'LINE']],
+    ['AAPL C ', [...ranges, 'CANDLE', 'LINE', 'OVER']],
+    ['aapl c 6m ', ['CANDLE', 'LINE', 'OVER', 'NOOVER', 'MED', 'MEAN']],
+    ['aapl c 5d o', ['OVER']],
     ['AAPL chart 6 months l', ['LINE']],
-    ['C C ', [...ranges, 'CANDLE', 'LINE']],
+    ['C C ', [...ranges, 'CANDLE', 'LINE', 'OVER']],
     ['THEME h', ['HIGH-CONTRAST']],
     ['THEME HIGHC', ['HIGH-CONTRAST']],
     ['THEME HC', []],
