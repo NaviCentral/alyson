@@ -55,7 +55,8 @@ export const INTRADAY: Partial<Record<Range, IntradayRange>> = {
   '5D': { sessions: 5, period: '5m', barMinutes: 5 }
 }
 
-// The intraday plan a chart draws from, or null for daily bars.
+// Minute bars only when the spec asks for them: charts saved with 5D before Phase 2 keep their
+// daily bars.
 export const intradayRange = (spec: ChartSpec): IntradayRange | null =>
   (spec.interval === 'minute' && INTRADAY[spec.range]) || null
 

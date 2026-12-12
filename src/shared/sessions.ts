@@ -13,7 +13,6 @@ const SPARE_WEEKDAYS = 3
 
 const isWeekday = (date: string): boolean => weekday(date) % 6 !== 0
 
-// The weekday `count` weekdays before `date`.
 export function weekdaysBack(date: string, count: number): string {
   let day = date
   for (let left = count; left > 0;) {
@@ -82,14 +81,12 @@ export interface AcrossLine {
   points: Point[]
 }
 
-// Each session's bars moved onto the overlay's axis.
 export const overlaySessions = (sessions: readonly Session[]): Session[] =>
   sessions.map(({ date, bars }) => ({
     date,
     bars: bars.map((bar) => ({ ...bar, time: overlayTime(bar.time) }))
   }))
 
-// The lines across sessions at each time of day, on the overlay's axis.
 export function acrossLines(
   sessions: readonly Session[],
   lines: readonly SessionLine[]
