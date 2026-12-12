@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Position, Quote } from '../../../shared/broker'
+import type { Position, Quote } from './broker'
 import { livePrice, parseOcc, positionFigures, sortPositions } from './positions'
 
 const stock = (fields: Partial<Position>): Position => ({
