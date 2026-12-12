@@ -6,18 +6,9 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 1 (Shell), in progress. All five streams are merged into `phase-1-shell`. CI is green on both systems, installed-app self-test included. The owner's first hands-on look on Willow was good.
-- **Branch:** `phase-1-shell`
-- **Next step:** the owner's checks on Kusanagi. Set up with `git fetch`, `git checkout phase-1-shell`, `fnm use`, `npm ci`, then `npm run dev`. The Massive key is stored per machine, so paste it again in Settings → Data.
-  - Windows caption buttons blend into the title bar in dark and light themes, and in a Windows contrast theme.
-  - The window drags by its title bar.
-  - Detaching Study opens it on the second screen. After quit and relaunch, both windows return to their screens.
-  - Closing the Study window docks it back. Closing the main window quits the app.
-  - Full screen works from the button and from F11.
-  - Command bar keys work: type anywhere, Tab or → to accept, ↑ and ↓ for history, Esc twice, Ctrl+` to hide and show.
-  - The chart and watchlist fill from Massive. The first load takes about two minutes at 5 requests a minute.
-
-  When these pass, tick the three open Phase 1 boxes and merge `phase-1-shell` to `main`. Then brief the owner on Phase 2.
+- **Current phase:** 2 (Tastytrade and live data), not started. Phase 1 is complete and merged to `main`.
+- **Branch:** `main`. Phase 2 work goes on `phase-2-tastytrade`, created when it starts.
+- **Next step:** brief the owner on Phase 2 and settle how the app signs in to Tastytrade and where live data comes from while orders stay on the sandbox. The owner creates the Tastytrade sandbox account (see Owner tasks).
 
 ### Log
 
@@ -33,6 +24,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner chose the Glass cockpit direction, with the command bar at the bottom. Command grammar and parser written and tested; layout model, chart spec, app state and actions defined.
 - 2026-12-11: Shared foundations finished (state store and messaging, database layer, app skeleton, off-screen capture mode). Five streams built in parallel by agents in separate worktrees and merged: A windows and modules, B layout and reflow (own renderer, not dockview), C command bar, D Massive data, key storage, chart and watchlist, E four themes with validated chart colours. 96 tests. Nothing has yet run against Massive with a real key.
 - 2026-12-11: CI green on both systems for the integrated Phase 1 (the installed app passes the SQLite and Claude runtime checks on each). Owner's first hands-on look on Willow was good. Work moves to Kusanagi for the two-screen and Windows checks.
+- 2026-12-11: Owner's checks passed on Kusanagi (two 4K screens at 150%, 2560 x 1440 each in app units): caption buttons blend in with dark, light and a Windows contrast theme; the window drags by its title bar; Study detaches to the second screen and both windows return to their screens after a relaunch; closing Study docks it back and closing the main window quits; full screen from the button and F11; command bar keys; chart and watchlist filled from Massive with a real key. `npm run check` passes on Kusanagi. Phase 1 complete and merged to `main`.
 
 ## Decisions
 
@@ -139,15 +131,15 @@ Each phase ends with something that runs on both macOS and Windows 11.
 
 - [x] Three visual directions mocked up on the same Trade screen for the owner to choose from (Glass cockpit chosen, command bar at the bottom)
 - [x] Trade and Study module frames with the switcher and three views: Trade only, Study only, side by side
-- [ ] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems (built and exercised off-screen; owner check on Kusanagi with two screens pending)
+- [x] Detach a module into its own window and dock it back; windows restore to their screens; full screen on both operating systems
 - [x] App state held outside the windows, with each window subscribing to it
 - [x] Dockable panel layout inside each module, saved per module, per view and per display arrangement (moving panels between modules and closing panels are not built yet)
 - [x] Text size presets (five steps) wired through the theme tokens, chart labels and panel minimum sizes
 - [x] Reflow rules: proportional sizing, smallest usable panel sizes, fold-into-tabs, column priority in tables
 - [x] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [x] Command grammar, parser and registry
-- [ ] Command bar (show or hide, history, completion) (built; keyboard behaviour needs the owner's check on both machines)
-- [ ] Chart spec and renderer on Massive daily data (built and checked with synthetic data; needs a real Massive key on either machine)
+- [x] Command bar (show or hide, history, completion)
+- [x] Chart spec and renderer on Massive daily data
 - [x] SQLite schema and migrations
 
 Gaps found in Phase 1 that do not block the merge:
@@ -158,6 +150,7 @@ Gaps found in Phase 1 that do not block the merge:
 - The watchlist fetches one symbol per request. Massive's grouped daily endpoint returns every stock for a day in one request.
 - A window loads command history once, when it opens. Commands run in another window appear only after it reopens.
 - Capture mode cannot replay mouse input, so dragging is checked by hand.
+- The Massive key is read and written with Electron's synchronous `safeStorage` calls, which Electron 45 deprecates. Move to the async calls when Phase 2 adds Tastytrade tokens to the same store; the async calls read values the old ones wrote.
 
 ### Phase 2: Tastytrade and live data
 
