@@ -1,0 +1,115 @@
+/* Option chain panel. Sizes are in rem and em so they follow the text-size preset. Cells update
+   with the stream, so nothing here animates or transitions over them. .chain-quote and
+   .chain-expiry are drawn into the panel header, outside .chain-panel. */
+
+.chain-panel,
+.chain-table {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.chain-quote {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  color: var(--text-1);
+  font-size: 1rem;
+}
+
+.chain-quote strong {
+  font: 600 1.15rem/1 var(--font-head);
+}
+
+.chain-quote .num {
+  font-weight: 500;
+}
+
+.chain-quote .chain-multiplier {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.chain-quote .status-chip {
+  align-self: center;
+}
+
+.chain-expiry {
+  /* Shrinks before the tabs beside it scroll away. */
+  flex: 0 1 auto;
+  min-width: 7em;
+  max-width: 20em;
+  padding: 0.4em 0.6em;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font: 500 0.86rem/1.2 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--motion) ease;
+}
+
+.chain-expiry:hover {
+  border-color: var(--border-strong);
+}
+
+.chain-expiry option {
+  background: var(--surface-1);
+  color: var(--text-1);
+}
+
+/* Calls on the left of the strike, puts on the right. */
+.chain-sides {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0.8rem 0.35rem;
+  font: 600 0.74rem/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.chain-table .data-table th,
+.chain-table .data-table td {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+
+.chain-table .data-table td {
+  padding-top: 0.45rem;
+  padding-bottom: 0.45rem;
+}
+
+.chain-table .data-table td.minor {
+  color: var(--text-2);
+}
+
+.chain-table .data-table th.strike {
+  text-align: center;
+}
+
+.chain-table .data-table td.strike {
+  text-align: center;
+  font-weight: 500;
+  color: var(--text-1);
+  background: var(--surface-2);
+}
+
+/* In the money: calls below the price, puts above it. */
+.chain-table tr.itm-call td.call,
+.chain-table tr.itm-put td.put {
+  background: color-mix(in srgb, var(--accent-solid) 12%, transparent);
+}
+
+.chain-table tr.atm td.strike {
+  background: color-mix(in srgb, var(--accent-solid) 30%, var(--surface-2));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-solid) 70%, transparent);
+  font-weight: 600;
+}
+
+.chain-table .data-table tbody tr:hover td {
+  background: var(--surface-3);
+}
