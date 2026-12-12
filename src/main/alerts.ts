@@ -1,18 +1,13 @@
 import { BrowserWindow, ipcMain, Notification } from 'electron'
 import { AlertKeeper } from './alertKeeper'
 import { brokerCall, onBrokerEvent, onBrokerStarted, setSubscriptionSource } from './broker'
+import { toWindows } from './channels'
 import { call } from './services'
 
 const MAX_LOG = 1000
 // Capture mode renders off-screen, so a toast would land on the developer's desktop. On Windows
 // the first toast also makes Electron add a Start menu shortcut for the executable.
 const quiet = process.argv.some((a) => a.startsWith('--capture='))
-
-function toWindows(channel: string, payload: unknown): void {
-  for (const window of BrowserWindow.getAllWindows()) {
-    if (!window.isDestroyed()) window.webContents.send(channel, payload)
-  }
-}
 
 function showApp(): void {
   const window = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed())

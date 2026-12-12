@@ -1,10 +1,13 @@
 import type { Panel, PanelType } from '../../../shared/layout'
 import type { LayoutKey } from '../../../shared/state'
 import { AlertsPanel } from './AlertsPanel'
+import { BuilderPanel } from './BuilderPanel'
 import { ChainPanel } from './ChainPanel'
 import { ChartPanel } from './ChartPanel'
+import { LibraryPanel } from './LibraryPanel'
 import { Placeholder } from './placeholders'
 import { PositionsPanel } from './PositionsPanel'
+import { ResearchPanel } from './ResearchPanel'
 import { WatchlistPanel } from './WatchlistPanel'
 
 export interface PanelProps {
@@ -23,8 +26,9 @@ export const PANELS: Record<PanelType, (props: PanelProps) => React.JSX.Element>
   orders: Placeholder,
   ticket: Placeholder,
   alerts: AlertsPanel,
-  research: Placeholder,
-  library: Placeholder,
+  research: ResearchPanel,
+  library: LibraryPanel,
+  builder: BuilderPanel,
   news: Placeholder,
   journal: Placeholder
 }

@@ -42,13 +42,13 @@ export const DEFAULT_LAYOUTS: Record<LayoutKey, LayoutNode> = {
   'study:full': row(
     [0.2, 0.45, 0.35],
     tabs('study', 'library'),
-    column([0.62, 0.38], tabs('study', 'chart'), tabs('study', 'news', 'journal')),
+    column([0.62, 0.38], tabs('study', 'chart', 'builder'), tabs('study', 'news', 'journal')),
     tabs('study', 'research')
   ),
   'study:split': column(
     [0.55, 0.45],
     tabs('study', 'research'),
-    tabs('study', 'chart', 'library', 'news', 'journal')
+    tabs('study', 'chart', 'builder', 'library', 'news', 'journal')
   )
 }
 

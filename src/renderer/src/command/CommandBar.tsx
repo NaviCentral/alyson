@@ -1,20 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
-import {
-  complete,
-  parse,
-  recentSymbols,
-  type ParseResult,
-  type Suggestion
-} from '../../../shared/commands'
+import { complete, recentSymbols, type Suggestion } from '../../../shared/commands'
+import { describeInput, runInput } from '../../../shared/run'
 import { chartTarget } from '../layout/focus'
 import { currentWindowId, dispatch, getState, useWindow } from '../store'
 import { requestUi } from '../ui'
+import { useLibrary } from '../useLibrary'
 import { Completions } from './Completions'
 import { isPrintable, keysTaken } from './keys'
 import { useHistory } from './useHistory'
 import './command.css'
-
-type Parsed = Extract<ParseResult, { ok: true }>
 
 interface Status {
   kind: 'done' | 'error'
@@ -22,13 +16,6 @@ interface Status {
   // The input the status belongs to; typing anything else replaces it with the live hint.
   input: string
 }
-
-// A command without a symbol acts on the focused one, so the hint names it.
-const hintFor = (result: Parsed, focused: string | null): string =>
-  result.command.describe(
-    result.symbol ?? (result.command.takesSymbol ? focused : null),
-    result.args
-  )
 
 interface KeysProps {
   keys: string[]
@@ -57,6 +44,7 @@ function Keys({ keys, label, onClick }: KeysProps): React.JSX.Element {
 export function CommandBar(): React.JSX.Element {
   const focusedSymbol = useWindow().focusedSymbol
   const history = useHistory()
+  const library = useLibrary()
   const barRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -70,10 +58,13 @@ export function CommandBar(): React.JSX.Element {
 
   const symbols = useMemo(() => recentSymbols(history.entries), [history.entries])
   const suggestions = useMemo(
-    () => (recall >= 0 ? [] : complete(text, symbols)),
-    [text, symbols, recall]
+    () => (recall >= 0 ? [] : complete(text, symbols, library)),
+    [text, symbols, recall, library]
   )
-  const parsed = useMemo(() => (text.trim() ? parse(text) : null), [text])
+  const described = useMemo(
+    () => (text.trim() ? describeInput(text, library, focusedSymbol) : null),
+    [text, library, focusedSymbol]
+  )
   const open = suggestions.length > 0
   const active = Math.min(selected, suggestions.length - 1)
 
@@ -117,33 +108,30 @@ export function CommandBar(): React.JSX.Element {
   const run = (): void => {
     const input = text.trim()
     if (!input) return
-    const result = parse(input)
-    if (!result.ok) {
+    const result = runInput(input, {
+      window: currentWindowId(),
+      state: getState(),
+      history: history.entries,
+      library,
+      chartTarget
+    })
+    if ('error' in result) {
       fail(result.error)
       return
     }
 
-    const state = getState()
-    const id = currentWindowId()
-    const win = state.windows[id]
-    if (!win) return
-    const outcome = result.command.run(result.symbol, result.args, {
-      window: id,
-      state: win,
-      chart: chartTarget(state, win)
-    })
-    for (const action of outcome.actions) dispatch(action)
-    if (outcome.ui) requestUi(outcome.ui)
-    if (outcome.alert) {
-      window.api.alerts
-        .add(outcome.alert)
-        .then((error) => error && setStatus({ kind: 'error', text: error, input: '' }))
-        .catch((error: Error) => setStatus({ kind: 'error', text: error.message, input: '' }))
+    const later = (error: string | null): void => {
+      if (error) setStatus({ kind: 'error', text: error, input: '' })
     }
+    const failed = (error: Error): void => later(error.message)
+    for (const action of result.actions) dispatch(action)
+    if (result.ui) requestUi(result.ui)
+    for (const alert of result.alerts) window.api.alerts.add(alert).then(later).catch(failed)
+    for (const item of result.saves) window.api.library.add(item).then(later).catch(failed)
 
     history.remember(input)
     edit('')
-    setStatus({ kind: 'done', text: hintFor(result, win.focusedSymbol), input: '' })
+    setStatus({ kind: 'done', text: result.done.join(' ; '), input: '' })
   }
 
   const stepHistory = (older: boolean): void => {
@@ -201,8 +189,8 @@ export function CommandBar(): React.JSX.Element {
 
   let hint: { kind: string; text: string } | null = null
   if (status && status.input === text) hint = status
-  else if (parsed?.ok) hint = { kind: 'ok', text: hintFor(parsed, focusedSymbol) }
-  else if (parsed && !open) hint = { kind: 'warn', text: parsed.error }
+  else if (described && 'text' in described) hint = { kind: 'ok', text: described.text }
+  else if (described && !open) hint = { kind: 'warn', text: described.error }
 
   const hide = (): void =>
     dispatch({ type: 'setCommandBar', window: currentWindowId(), visible: false })

@@ -1,8 +1,21 @@
 import { describeRule, type AlertRule, type NewAlertRule } from './alerts'
 import { RANGES, chartChange, type ChartStyle, type Range, type SessionLine } from './chart'
+import { panelsOf } from './fit'
+import {
+  checkItemShape,
+  findItem,
+  KIND_NAMES,
+  MAX_STEPS,
+  NAME_PATTERN,
+  type LibraryItem,
+  type MacroParam,
+  type NewLibraryItem
+} from './library'
 import {
   TEXT_SIZES,
+  visibleLayoutKey,
   type Action,
+  type AppState,
   type LayoutKey,
   type ModuleId,
   type TextSize,
@@ -11,11 +24,21 @@ import {
   type WindowState
 } from './state'
 
+export interface PanelTarget {
+  key: LayoutKey
+  panelId: string
+}
+
 export interface CommandContext {
   window: WindowId
   state: WindowState
   // The chart panel the command applies to, if the focused module has one.
-  chart: { key: LayoutKey; panelId: string } | null
+  chart: PanelTarget | null
+  // The whole app state, for commands that save what a window shows.
+  app: AppState
+  // Commands run before, newest first, as typed.
+  history: readonly string[]
+  library: readonly LibraryItem[]
 }
 
 export interface Outcome {
@@ -23,6 +46,9 @@ export interface Outcome {
   ui?: 'settings' | 'help'
   // Saved by the main process, outside the app state.
   alert?: NewAlertRule
+  save?: NewLibraryItem
+  // Why the command could not run; nothing in the input runs.
+  error?: string
 }
 
 type Value = string | number | boolean
@@ -155,6 +181,38 @@ const showModule = (m: ModuleId, ctx: CommandContext): Action[] => [
   { type: 'showModule', window: ctx.window, module: m },
   { type: 'setView', window: ctx.window, view: 'single' }
 ]
+
+// Study's panels come to the front without leaving side-by-side view.
+const showStudyPanel = (
+  panel: 'library' | 'builder' | 'research',
+  ctx: CommandContext
+): Action[] => [
+  { type: 'showModule', window: ctx.window, module: 'study' },
+  { type: 'showPanel', window: ctx.window, panel }
+]
+
+// A Library name: built-in codes are not free.
+const itemName: ArgSpec = {
+  name: 'name',
+  required: true,
+  values: [],
+  parse: (t) => (NAME_PATTERN.test(t) && !BY_CODE.has(t) ? t : undefined)
+}
+
+const stepCount: ArgSpec = {
+  name: 'count',
+  values: [],
+  parse: (t) =>
+    /^\d{1,2}$/.test(t) && Number(t) >= 1 && Number(t) <= MAX_STEPS ? Number(t) : undefined
+}
+
+const templateKind = oneOf<'chart' | 'layout'>(
+  'what',
+  { CHART: 'chart', LAYOUT: 'layout' },
+  { chart: 'the chart commands go to (the default)', layout: 'the panels of this module' }
+)
+
+const refuse = (error: string): Outcome => ({ actions: [], error })
 
 const condition = oneOf<AlertRule['condition']>(
   'condition',
@@ -442,8 +500,156 @@ export const COMMANDS: CommandSpec[] = [
         { type: 'showPanel', window: ctx.window, panel: 'alerts' }
       ]
     })
+  },
+  {
+    id: 'macro',
+    codes: ['MACRO'],
+    takesSymbol: false,
+    summary: 'Save the last commands as a macro, run by typing its name',
+    args: [itemName, stepCount],
+    example: 'MACRO MORNING 2',
+    describe: (_, args) => {
+      const n = Number(args.count ?? 1)
+      return `Save the last ${n === 1 ? 'command' : `${n} commands`} as ${args.name ?? 'a macro'}`
+    },
+    run: (_, args, ctx) => {
+      const name = String(args.name)
+      const problem = libraryNameProblem(name, ctx.library)
+      if (problem) return refuse(problem)
+      const macro = macroFromHistory(name, ctx.history, Number(args.count ?? 1), ctx.library)
+      return typeof macro === 'string' ? refuse(macro) : { actions: [], save: macro }
+    }
+  },
+  {
+    id: 'template',
+    codes: ['TEMPLATE', 'TPL'],
+    takesSymbol: false,
+    summary: 'Save the chart, or this module’s panels, as a template',
+    args: [itemName, templateKind],
+    example: 'TEMPLATE OPEN5',
+    describe: (_, args) =>
+      `Save ${args.what === 'layout' ? 'these panels' : 'the chart'} as ${args.name ?? 'a template'}`,
+    run: (_, args, ctx) => {
+      const name = String(args.name)
+      const problem = libraryNameProblem(name, ctx.library)
+      if (problem) return refuse(problem)
+      if (args.what === 'layout') {
+        const layout = ctx.app.layouts[visibleLayoutKey(ctx.state)]
+        if (!layout) return refuse('There are no panels to save')
+        const item = checkItemShape({
+          kind: 'layout',
+          name,
+          module: ctx.state.activeModule,
+          layout
+        })
+        return typeof item === 'string' ? refuse(item) : { actions: [], save: item }
+      }
+      const layout = ctx.chart && ctx.app.layouts[ctx.chart.key]
+      const chart = layout && panelsOf(layout).find((p) => p.id === ctx.chart!.panelId)?.chart
+      if (!chart) return refuse('There is no chart to save')
+      const item = checkItemShape({ kind: 'chart', name, chart })
+      return typeof item === 'string' ? refuse(item) : { actions: [], save: item }
+    }
+  },
+  {
+    id: 'library',
+    codes: ['LIB', 'LIBRARY'],
+    takesSymbol: false,
+    summary: 'Show the Library of macros and templates',
+    args: [],
+    example: 'LIB',
+    describe: () => 'Show the Library',
+    run: (_, __, ctx) => ({ actions: showStudyPanel('library', ctx) })
+  },
+  {
+    id: 'builder',
+    codes: ['BUILD', 'BUILDER'],
+    takesSymbol: false,
+    summary: 'Show the chart builder',
+    args: [],
+    example: 'BUILD',
+    describe: () => 'Show the chart builder',
+    run: (_, __, ctx) => ({ actions: showStudyPanel('builder', ctx) })
+  },
+  {
+    id: 'research',
+    codes: ['RESEARCH', 'RES'],
+    takesSymbol: false,
+    summary: 'Show the research conversation with Claude',
+    args: [],
+    example: 'RESEARCH',
+    describe: () => 'Show research',
+    run: (_, __, ctx) => ({ actions: showStudyPanel('research', ctx) })
   }
 ]
+
+// Commands that save to the Library, which a macro cannot contain.
+const SAVES = new Set(['macro', 'template'])
+
+// Why `name` cannot be given to a new Library item, or null if it can. `ownId` is the item being
+// renamed, which may keep its name.
+export function libraryNameProblem(
+  name: string,
+  library: readonly LibraryItem[],
+  ownId?: string
+): string | null {
+  if (!NAME_PATTERN.test(name)) {
+    return 'A name is 2 to 16 letters, digits or underscores, starting with a letter'
+  }
+  if (BY_CODE.has(name)) return `${name} is a built-in command`
+  const taken = findItem(library, name)
+  return taken && taken.id !== ownId
+    ? `${name} is already in the Library; rename or delete it there first`
+    : null
+}
+
+// One input may hold several commands separated by semicolons.
+export const splitSteps = (input: string): string[] =>
+  input
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean)
+
+// The last `count` commands run, oldest first, as a macro. When they name exactly one symbol, it
+// becomes the macro's symbol parameter, so the macro can be run for any symbol. A string is why
+// they cannot be saved.
+export function macroFromHistory(
+  name: string,
+  history: readonly string[],
+  count: number,
+  library: readonly LibraryItem[]
+): NewLibraryItem | string {
+  // MACRO itself is the newest entry once it has run, so it is never among them.
+  const entries = history.filter((text) => tokenize(text)[0] !== 'MACRO').slice(0, count)
+  if (entries.length < count) {
+    return entries.length
+      ? `Only ${entries.length} command${entries.length === 1 ? '' : 's'} to save`
+      : 'No commands to save yet'
+  }
+  const steps = entries.reverse().flatMap(splitSteps)
+  if (steps.length > MAX_STEPS) return `A macro has at most ${MAX_STEPS} steps`
+  const symbols = new Set<string>()
+  const parsed: { tokens: string[]; named: boolean }[] = []
+  for (const step of steps) {
+    const call = parseCall(step, library)
+    if (!call.ok) return `"${step}" no longer runs: ${call.error}`
+    if (call.kind === 'item') return `A macro cannot run ${call.item.name}, which is in the Library`
+    if (SAVES.has(call.command.id)) return 'A macro cannot save to the Library'
+    if (call.symbol) symbols.add(call.symbol)
+    parsed.push({ tokens: tokenize(step), named: call.symbol !== null })
+  }
+  const params: MacroParam[] = symbols.size === 1 ? [{ name: 'symbol', kind: 'symbol' }] : []
+  return {
+    kind: 'macro',
+    name,
+    description: '',
+    params,
+    // A step that names a symbol starts with it.
+    steps: parsed.map(({ tokens, named }) =>
+      (params.length && named ? ['$1', ...tokens.slice(1)] : tokens).join(' ')
+    )
+  }
+}
 
 const BY_CODE = new Map(COMMANDS.flatMap((c) => c.codes.map((code) => [code, c] as const)))
 
@@ -532,6 +738,87 @@ export function parse(input: string): ParseResult {
   return typeof args === 'string' ? { ok: false, error: args } : { ok: true, command, symbol, args }
 }
 
+// A built-in command, or a Library item by name with what follows it.
+export type Call =
+  | { kind: 'command'; command: CommandSpec; symbol: string | null; args: Args }
+  | { kind: 'item'; item: LibraryItem; symbol: string | null; args: string[] }
+
+export type CallResult = ({ ok: true } & Call) | { ok: false; error: string }
+
+function itemCall(item: LibraryItem, symbol: string | null, args: string[]): CallResult {
+  if (item.kind === 'macro') return { ok: true, kind: 'item', item, symbol, args }
+  // A template takes a symbol before or after its name.
+  if (symbol === null && args.length) [symbol, args] = [args[0].replace(/^\$/, ''), args.slice(1)]
+  if (args.length) return { ok: false, error: `${item.name} does not understand "${args[0]}"` }
+  if (symbol !== null && !SYMBOL.test(symbol)) {
+    return { ok: false, error: `"${symbol}" is not a valid symbol` }
+  }
+  return { ok: true, kind: 'item', item, symbol, args }
+}
+
+// As parse, with Library names: NAME args... or SYM NAME args... Built-in codes win over names,
+// and names over symbols; a $ marks a symbol that is also a name.
+export function parseCall(input: string, library: readonly LibraryItem[]): CallResult {
+  const tokens = tokenize(input)
+  const [first, second] = tokens
+  if (first && !BY_CODE.has(first)) {
+    const item = findItem(library, first)
+    if (item) return itemCall(item, null, tokens.slice(1))
+    const named = findItem(library, second)
+    const symbol = first.replace(/^\$/, '')
+    if (named && SYMBOL.test(symbol)) return itemCall(named, symbol, tokens.slice(2))
+  }
+  const result = parse(input)
+  return result.ok ? { ...result, kind: 'command' } : result
+}
+
+// What a call will do, for the command bar's hint. A command without a symbol acts on the
+// focused one, so the hint names it.
+export function describeCall(call: Call, focused: string | null): string {
+  if (call.kind === 'command') {
+    return call.command.describe(
+      call.symbol ?? (call.command.takesSymbol ? focused : null),
+      call.args
+    )
+  }
+  const { item } = call
+  const symbol = call.symbol ?? (item.kind === 'macro' && !item.params.length ? null : focused)
+  const target = [symbol, ...call.args].filter(Boolean).join(' ')
+  switch (item.kind) {
+    case 'macro': {
+      const n = item.steps.length
+      return [`Run ${item.name}`, target, `${n} step${n === 1 ? '' : 's'}`]
+        .filter(Boolean)
+        .join(' · ')
+    }
+    case 'chart':
+      return [`Chart as ${item.name}`, symbol].filter(Boolean).join(' · ')
+    case 'layout':
+      return [`Arrange ${item.module} as ${item.name}`, symbol].filter(Boolean).join(' · ')
+  }
+}
+
+// Why a macro's steps cannot be saved, or null. Steps are checked with every symbol parameter
+// filled in; a step with a value parameter is checked when it runs, since the value is unknown.
+export function macroStepsProblem(
+  steps: readonly string[],
+  params: readonly MacroParam[],
+  library: readonly LibraryItem[]
+): string | null {
+  for (const step of steps) {
+    const placeholders = [...step.matchAll(/\$([1-9])/g)].map((m) => Number(m[1]) - 1)
+    if (placeholders.some((i) => i >= params.length)) {
+      return `"${step}" uses a parameter the macro does not have`
+    }
+    if (placeholders.some((i) => params[i].kind === 'value')) continue
+    const call = parseCall(step.replace(/\$[1-9]/g, '$SPY'), library)
+    if (!call.ok) return `"${step}": ${call.error}`
+    if (call.kind === 'item') return `A macro cannot run ${call.item.name}, which is in the Library`
+    if (SAVES.has(call.command.id)) return 'A macro cannot save to the Library'
+  }
+  return null
+}
+
 // The rules above, as the help sheet shows them. Every example must parse.
 export const GRAMMAR: { rule: string; example: string }[] = [
   { rule: 'A symbol on its own focuses it', example: 'AAPL' },
@@ -571,7 +858,11 @@ const MAX_SUGGESTIONS = 12
 const MAX_SYMBOLS = 6
 
 // Suggestions for the word being typed at the end of the input, given what comes before it.
-export function complete(input: string, recentSymbols: string[]): Suggestion[] {
+export function complete(
+  input: string,
+  recentSymbols: string[],
+  library: readonly LibraryItem[] = []
+): Suggestion[] {
   const start = input.search(/\S*$/)
   const head = input.slice(0, start)
   const word = input.slice(start).toUpperCase()
@@ -598,6 +889,20 @@ export function complete(input: string, recentSymbols: string[]): Suggestion[] {
           const code = c.codes.find((k) => k.startsWith(word))
           return code ? [suggest('command', code, c.summary, 'command')] : []
         })
+
+  const items = (): Suggestion[] =>
+    word.startsWith('$')
+      ? []
+      : library
+          .filter((i) => i.name !== word && i.name.startsWith(word))
+          .map((i) =>
+            suggest(
+              'command',
+              i.name,
+              i.description || KIND_NAMES[i.kind],
+              i.kind === 'macro' ? 'macro' : 'template'
+            )
+          )
 
   const values = (command: CommandSpec, tokens: string[]): Suggestion[] => {
     const { args, rejected } = assignArgs(command, tokens)
@@ -626,13 +931,13 @@ export function complete(input: string, recentSymbols: string[]): Suggestion[] {
       .filter((token) => token !== word)
       .slice(0, MAX_SYMBOLS)
       .map((token) => suggest('symbol', token, 'Used recently', 'symbol'))
-    suggestions = [...symbols, ...codes(() => true)]
+    suggestions = [...symbols, ...codes(() => true), ...items()]
   } else if (BY_CODE.has(first) && !BY_CODE.get(second)?.takesSymbol) {
     suggestions = values(BY_CODE.get(first)!, before.slice(1))
-  } else if (!SYMBOL.test(first.replace(/^\$/, ''))) {
+  } else if (findItem(library, first) || !SYMBOL.test(first.replace(/^\$/, ''))) {
     suggestions = []
   } else if (!second) {
-    suggestions = codes((c) => c.takesSymbol)
+    suggestions = [...codes((c) => c.takesSymbol), ...items()]
   } else {
     const command = BY_CODE.get(second)
     suggestions = command?.takesSymbol ? values(command, before.slice(2)) : []

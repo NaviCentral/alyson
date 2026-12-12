@@ -10,6 +10,7 @@ export const PANEL_TYPES = [
   'alerts',
   'research',
   'library',
+  'builder',
   'news',
   'journal'
 ] as const
@@ -35,6 +36,7 @@ export const PANEL_SPECS: Record<PanelType, PanelTypeSpec> = {
   alerts: { title: 'Alerts', minWidthEm: 18, minHeightEm: 8, priority: 60 },
   orders: { title: 'Orders', minWidthEm: 30, minHeightEm: 8, priority: 50 },
   library: { title: 'Library', minWidthEm: 18, minHeightEm: 12, priority: 50 },
+  builder: { title: 'Chart builder', minWidthEm: 26, minHeightEm: 16, priority: 55 },
   news: { title: 'News', minWidthEm: 24, minHeightEm: 10, priority: 40 },
   journal: { title: 'Journal', minWidthEm: 24, minHeightEm: 10, priority: 30 }
 }

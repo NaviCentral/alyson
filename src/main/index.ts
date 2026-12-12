@@ -7,7 +7,10 @@ import type { Action } from '../shared/state'
 import { startAlerts } from './alerts'
 import { startBroker, stopBroker } from './broker'
 import { capture, captureRequested } from './capture'
+import { startClaude } from './claude'
+import { startLibrary } from './library'
 import { startMarketData } from './market'
+import { startResearch } from './research'
 import { call, stopServices } from './services'
 import { dispatch, flushStore, getState, loadStore, subscribe } from './store'
 import {
@@ -68,6 +71,9 @@ app.whenReady().then(async () => {
   startMarketData()
   startBroker()
   startAlerts()
+  startLibrary()
+  startClaude()
+  startResearch()
   if (capturing) {
     void capture()
     return

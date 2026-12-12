@@ -14,6 +14,17 @@ export interface WorkerRequest {
 export type WorkerResponse =
   { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string }
 
+// A utility process asking the main process for something only it reaches, such as another
+// process's data, and the answer. Kept apart from requests by their field names.
+export interface WorkerAsk {
+  ask: number
+  method: string
+  params: unknown[]
+}
+
+export type AskAnswer =
+  { answer: number; ok: true; value: unknown } | { answer: number; ok: false; error: string }
+
 // Implementations may be async; the caller always gets a promise.
 export type Handlers<M extends MethodMap<M>> = {
   [K in keyof M]: M[K] extends (...params: infer P) => infer R

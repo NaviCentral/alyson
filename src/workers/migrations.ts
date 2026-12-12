@@ -80,6 +80,39 @@ export const MIGRATIONS: string[] = [
     price REAL NOT NULL,
     fired_at INTEGER NOT NULL
   );
+  `,
+  // The Library's macros and templates, and the research conversations. Times are milliseconds
+  // since the epoch. An item's body is its kind's fields as JSON (steps and parameters, a chart,
+  // or a module and layout); a message's blocks are ResearchBlock[] as JSON. session_id is the
+  // Agent SDK session a conversation continues, when it has one.
+  `
+  CREATE TABLE library_items (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('macro', 'chart', 'layout')),
+    description TEXT NOT NULL DEFAULT '',
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE research_conversations (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    session_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE research_messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES research_conversations (id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+    blocks TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE INDEX research_messages_by_conversation ON research_messages (conversation_id, created_at);
   `
 ]
 

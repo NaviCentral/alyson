@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { promisify } from 'node:util'
 import type { CheckName, CheckResult } from '../shared/checks'
-import { claudeEnv, claudeExecutable } from './claude'
+import { agentBase, claudeExecutable } from './claude'
 
 function checkSqlite(dataDir: string): string {
   const file = join(dataDir, 'self-check.db')
@@ -35,14 +35,11 @@ async function checkClaudeLogin(dataDir: string): Promise<string> {
   for await (const message of query({
     prompt: 'Reply with the single word: ready',
     options: {
+      ...agentBase(dataDir),
       model: 'haiku',
       effort: 'low',
       maxTurns: 1,
-      tools: [],
-      settingSources: [],
-      cwd: dataDir,
-      env: claudeEnv(),
-      pathToClaudeCodeExecutable: claudeExecutable()
+      tools: []
     }
   })) {
     if (message.type === 'system' && message.subtype === 'init') auth = message.apiKeySource

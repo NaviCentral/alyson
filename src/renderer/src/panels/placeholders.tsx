@@ -87,6 +87,11 @@ const COMING: Record<PanelType, Coming> = {
     heading: 'Library is empty',
     text: 'Saved macros and templates arrive in Phase 3, built in Study and run in Trade.'
   },
+  builder: {
+    icon: <path d="M4 19.5h16M6.5 16V9.5M11 16V5M15.5 16v-4M19 4.5l-3 3M13 8l3-3 3 3" />,
+    heading: 'Chart builder',
+    text: 'Build a chart and save it as a template, arriving in Phase 3.'
+  },
   news: {
     icon: (
       <path d="M4 5h12.5v14H6a2 2 0 0 1-2-2zM16.5 9H20v8a2 2 0 0 1-2 2M7 8.5h6.5M7 12h6.5M7 15.5h4" />

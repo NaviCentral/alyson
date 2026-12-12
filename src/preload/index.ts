@@ -2,7 +2,9 @@ import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { AlertLogEntry, AlertRule } from '../shared/alerts'
 import type { AlysonApi, UiRequest } from '../shared/api'
 import type { BrokerStatus, MarketBatch } from '../shared/broker'
+import type { LibraryItem } from '../shared/library'
 import type { DailyBarsUpdate } from '../shared/market'
+import type { ResearchUpdate } from '../shared/research'
 import type { AppState } from '../shared/state'
 
 const api: AlysonApi = {
@@ -69,6 +71,32 @@ const api: AlysonApi = {
       const handler = (_: IpcRendererEvent, entry: AlertLogEntry): void => listener(entry)
       ipcRenderer.on('alerts:fired', handler)
       return () => ipcRenderer.removeListener('alerts:fired', handler)
+    }
+  },
+  library: {
+    items: () => ipcRenderer.invoke('library:items'),
+    add: (item) => ipcRenderer.invoke('library:add', item),
+    update: (id, item) => ipcRenderer.invoke('library:update', id, item),
+    remove: (id) => ipcRenderer.invoke('library:remove', id),
+    onItems: (listener) => {
+      const handler = (_: IpcRendererEvent, items: LibraryItem[]): void => listener(items)
+      ipcRenderer.on('library:items', handler)
+      return () => ipcRenderer.removeListener('library:items', handler)
+    }
+  },
+  claude: {
+    translate: (text) => ipcRenderer.invoke('claude:translate', text)
+  },
+  research: {
+    conversations: () => ipcRenderer.invoke('research:conversations'),
+    messages: (conversationId) => ipcRenderer.invoke('research:messages', conversationId),
+    send: (request) => ipcRenderer.invoke('research:send', request),
+    cancel: (conversationId) => ipcRenderer.invoke('research:cancel', conversationId),
+    remove: (conversationId) => ipcRenderer.invoke('research:remove', conversationId),
+    onUpdate: (listener) => {
+      const handler = (_: IpcRendererEvent, update: ResearchUpdate): void => listener(update)
+      ipcRenderer.on('research:update', handler)
+      return () => ipcRenderer.removeListener('research:update', handler)
     }
   }
 }

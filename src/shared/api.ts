@@ -1,8 +1,11 @@
 import type { AlertsApi } from './alerts'
 import type { BrokerApi } from './broker'
 import type { CheckName, CheckResult } from './checks'
+import type { LibraryApi } from './library'
 import type { MarketApi } from './market'
+import type { ResearchApi } from './research'
 import type { Action, AppState, WindowId } from './state'
+import type { ClaudeApi } from './translate'
 
 export type UiRequest = 'settings' | 'help'
 
@@ -32,4 +35,7 @@ export interface AlysonApi {
   market: MarketApi
   broker: BrokerApi
   alerts: AlertsApi
+  library: LibraryApi
+  claude: ClaudeApi
+  research: ResearchApi
 }

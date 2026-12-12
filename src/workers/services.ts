@@ -14,7 +14,10 @@ import { Massive } from './massive'
 import { runCheck } from './checks'
 import { loadState, openDatabase, saveState } from './db'
 import { addHistory, recentHistory } from './history'
+import { addLibraryItem, deleteLibraryItem, listLibrary, updateLibraryItem } from './libraryStore'
+import { ResearchService } from './research'
 import { emit, serve } from './serve'
+import { translate } from './translator'
 import { getWindowPlacement, saveWindowPlacement } from './windowBounds'
 
 const dataDir = process.argv[2]
@@ -24,6 +27,10 @@ const db = (): DatabaseSync => (database ??= openDatabase(join(dataDir, 'alyson.
 
 const dailyBars = new DailyBarsService(db, new Massive(), (update) =>
   emit<ServiceEvent>({ event: 'dailyBars', update })
+)
+
+const research = new ResearchService(db, dataDir, (update) =>
+  emit<ServiceEvent>({ event: 'research', update })
 )
 
 serve<ServiceMethods>({
@@ -45,5 +52,18 @@ serve<ServiceMethods>({
   updateAlertRule: (id, changes) => updateAlertRule(db(), id, changes),
   deleteAlertRule: (id) => deleteAlertRule(db(), id),
   logAlert: (firing) => logAlert(db(), firing),
-  alertLog: (limit) => alertLog(db(), limit)
+  alertLog: (limit) => alertLog(db(), limit),
+
+  libraryItems: () => listLibrary(db()),
+  addLibraryItem: (item) => addLibraryItem(db(), item),
+  updateLibraryItem: (id, item) => updateLibraryItem(db(), id, item),
+  deleteLibraryItem: (id) => deleteLibraryItem(db(), id),
+
+  translate: (request) => translate(db, dataDir, request),
+
+  researchConversations: () => research.conversations(),
+  researchMessages: (conversationId) => research.messages(conversationId),
+  researchSend: (request) => research.send(request),
+  researchCancel: (conversationId) => research.cancel(conversationId),
+  researchDelete: (conversationId) => research.remove(conversationId)
 })

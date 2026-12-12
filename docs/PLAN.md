@@ -8,7 +8,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 3 (Natural language and macros), in progress. Phases 1 and 2 are complete and merged to `main`.
 - **Branch:** `phase-3-language`
-- **Next step:** agree the shared pieces (macro and template types and tables, the new commands, the Claude service in the services process), then build three streams in parallel: plain language in the command bar with its phrase test, macros and templates with the Library and chart builder, and the research conversation. Two Phase 2 checks are still open and do not block it; fix anything they find on this branch:
+- **Next step:** the shared pieces are built (see Phase 3 streams below). Build streams L, M and R in parallel worktrees, merge them into `phase-3-language`, then the owner checks them. Two Phase 2 checks are still open and do not block it; fix anything they find on this branch:
   - On Willow, the owner's Phase 2 checks: charts, `SPY C 5D OVER`, `SPY OC`, positions, an alert firing, and the session tags. Tastytrade credentials are per machine, so connect again in Settings → Brokers.
   - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now. Start the app with `ALYSON_FEED_LOG` set (CLAUDE.md, Commands) to see the flags and times the stream sends.
 
@@ -190,6 +190,13 @@ Gaps found in Phase 1 that do not block the merge:
 - [ ] Study module: research conversation on Opus at high effort, with results saved as macros or templates
 - [ ] Study module: chart builder and the macro and template library
 - [ ] Macros and templates built in Study run in Trade
+
+Phase 3 streams. The shared pieces are on `phase-3-language`; each stream works only in its own files and changes a shared interface only by agreement:
+
+- **Shared (built):** Library types and checks (`src/shared/library.ts`); Library names, `;` between commands, and `MACRO`, `TEMPLATE`, `LIB`, `BUILD` and `RESEARCH` in the grammar (`src/shared/commands.ts`); running typed input (`src/shared/run.ts`); the `library_items` and research tables; the Library store, keeper and window API; the services process asking the main process for broker data (`ask` in `src/workers/serve.ts`, `answer` in `src/main/worker.ts`); stubs and types for translation (`src/shared/translate.ts`) and research (`src/shared/research.ts`); `agentBase` for every Agent SDK query.
+- **L, plain language:** the translator (`src/workers/translator.ts`), sending text the parser rejects to it from the command bar and putting the answer in the bar, and the phrase test against Haiku 5.5.
+- **M, macros and templates:** the Library panel (run, edit, rename, delete, new macro from history) and the chart builder panel.
+- **R, research:** the research conversation (`src/workers/research.ts`), its read-only tools, the main process's answers for quotes and the portfolio, and the Research panel.
 
 ### Phase 4: Execution
 

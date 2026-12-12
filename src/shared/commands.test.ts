@@ -1,14 +1,22 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_CHART } from './chart'
 import {
   COMMANDS,
   FOCUS,
   GRAMMAR,
   complete,
+  libraryNameProblem,
+  macroStepsProblem,
   parse,
+  parseCall,
   type CommandContext,
   type Outcome
 } from './commands'
-import { MAIN_WINDOW } from './defaults'
+import { DEFAULT_STATE, MAIN_WINDOW } from './defaults'
+import type { LibraryItem } from './library'
+
+// What a command sees besides its window and chart.
+const rest = { app: DEFAULT_STATE, history: [], library: [] }
 
 describe('parse', () => {
   it.each([
@@ -94,7 +102,8 @@ describe('alert commands', () => {
   const ctx = (focusedSymbol: string | null): CommandContext => ({
     window: 'main',
     state: { ...MAIN_WINDOW, focusedSymbol },
-    chart: null
+    chart: null,
+    ...rest
   })
   const outcome = (input: string, focused: string | null = 'AAPL'): Outcome => {
     const result = parse(input)
@@ -126,7 +135,8 @@ describe('chart', () => {
   const ctx: CommandContext = {
     window: 'main',
     state: MAIN_WINDOW,
-    chart: { key: 'trade:full', panelId: 'trade-chart' }
+    chart: { key: 'trade:full', panelId: 'trade-chart' },
+    ...rest
   }
   const chartOf = (input: string): unknown => {
     const result = parse(input)
@@ -195,7 +205,7 @@ describe('complete', () => {
 })
 
 describe('run', () => {
-  const ctx: CommandContext = { window: 'main', state: MAIN_WINDOW, chart: null }
+  const ctx: CommandContext = { window: 'main', state: MAIN_WINDOW, chart: null, ...rest }
 
   it('focuses the symbol and shows its option chain', () => {
     const result = parse('AAPL OC')
@@ -221,5 +231,65 @@ describe('help', () => {
 
   it.each(GRAMMAR.map((g) => g.example))('grammar example %s parses', (text) => {
     expect(parse(text).ok).toBe(true)
+  })
+})
+
+describe('Library names', () => {
+  const item = (name: string, kind: 'macro' | 'chart' = 'macro'): LibraryItem =>
+    kind === 'macro'
+      ? {
+          kind,
+          name,
+          id: name,
+          description: '',
+          params: [],
+          steps: ['SPY'],
+          createdAt: 0,
+          updatedAt: 0
+        }
+      : { kind, name, id: name, description: '', chart: DEFAULT_CHART, createdAt: 0, updatedAt: 0 }
+  // OPEN is also a ticker, and C a code.
+  const library = [item('MORNING'), item('OPEN'), item('OPEN5', 'chart')]
+  const call = (input: string): unknown => {
+    const result = parseCall(input, library)
+    if (!result.ok) return result.error
+    return result.kind === 'item'
+      ? ['item', result.item.name, result.symbol, result.args]
+      : ['command', result.command.id, result.symbol]
+  }
+
+  it('reads a name before or after a symbol, codes first and a $ for a symbol', () => {
+    expect(call('MORNING')).toEqual(['item', 'MORNING', null, []])
+    expect(call('morning spy')).toEqual(['item', 'MORNING', null, ['SPY']])
+    expect(call('SPY MORNING')).toEqual(['item', 'MORNING', 'SPY', []])
+    expect(call('OPEN')).toEqual(['item', 'OPEN', null, []])
+    expect(call('$OPEN')).toEqual(['command', 'focus', 'OPEN'])
+    expect(call('$OPEN OC')).toEqual(['command', 'chain', 'OPEN'])
+    expect(call('OPEN5 AAPL')).toEqual(['item', 'OPEN5', 'AAPL', []])
+    expect(call('OPEN5 AAPL TSLA')).toBe('OPEN5 does not understand "TSLA"')
+  })
+
+  it('gives way to built-in codes when naming', () => {
+    expect(libraryNameProblem('THEME', library)).toBe('THEME is a built-in command')
+    expect(libraryNameProblem('MORNING', library)).toContain('already in the Library')
+    expect(libraryNameProblem('MORNING', library, 'MORNING')).toBeNull()
+    expect(libraryNameProblem('9LIVES', library)).toContain('starting with a letter')
+  })
+
+  it('checks macro steps with their symbol parameters filled in', () => {
+    const symbol = [{ name: 'symbol', kind: 'symbol' as const }]
+    expect(macroStepsProblem(['$1 C 5D', '$1 OC'], symbol, library)).toBeNull()
+    expect(macroStepsProblem(['$2 OC'], symbol, library)).toContain('a parameter the macro')
+    expect(macroStepsProblem(['$1 FLY'], symbol, library)).toContain('Unknown command "FLY"')
+    expect(macroStepsProblem(['MORNING'], [], library)).toContain('cannot run MORNING')
+    expect(macroStepsProblem(['MACRO AGAIN'], [], library)).toContain('cannot save')
+  })
+
+  it('suggests Library names with the commands', () => {
+    expect(complete('MOR', [], library).map((s) => [s.token, s.tag])).toEqual([
+      ['MORNING', 'macro']
+    ])
+    expect(complete('SPY OPE', [], library).map((s) => s.token)).toEqual(['OPEN', 'OPEN5'])
+    expect(complete('MORNING ', [], library)).toEqual([])
   })
 })
