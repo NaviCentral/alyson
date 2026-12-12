@@ -56,6 +56,27 @@
   background: color-mix(in srgb, var(--critical) 14%, transparent);
 }
 
+/* A price from outside regular hours: PRE, AH or OVN */
+
+.session-tag {
+  display: inline-block;
+  font: 600 0.68rem/1 var(--font-ui);
+  letter-spacing: 0.04em;
+  padding: 0.2em 0.4em;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+  border: 1px solid var(--border-strong);
+  vertical-align: 0.1em;
+}
+
+.watchlist-panel .session-tag {
+  margin-right: 0.5em;
+}
+
+.chart-quote .session-tag {
+  align-self: center;
+}
+
 /* Empty states */
 
 .market-empty {

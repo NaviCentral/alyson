@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { inRegularHours } from '../../../shared/quotes'
+import { tradingSession, type TradingSession } from '../../../shared/quotes'
 
 const EASTERN = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
@@ -10,17 +10,18 @@ const EASTERN = new Intl.DateTimeFormat('en-US', {
 })
 
 export interface MarketClock {
-  open: boolean
+  // The US equity session trading now; null when none is.
+  session: TradingSession | null
   // Eastern time, HH:MM:SS.
   time: string
 }
 
-// Holidays and early closes are not known yet, so on those days this says open when the
+// Holidays and early closes are not known yet, so on those days this names a session when the
 // exchange is shut.
 export function marketClock(now: Date): MarketClock {
   const parts = Object.fromEntries(EASTERN.formatToParts(now).map((p) => [p.type, p.value]))
   return {
-    open: inRegularHours(now.getTime()),
+    session: tradingSession(now.getTime()),
     time: `${parts.hour}:${parts.minute}:${parts.second}`
   }
 }

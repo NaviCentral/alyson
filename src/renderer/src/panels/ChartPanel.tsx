@@ -20,7 +20,7 @@ import {
   type SessionLine
 } from '../../../shared/chart'
 import { easternParts } from '../../../shared/market'
-import { closeBeforeIn, sessionPrice } from '../../../shared/quotes'
+import { closesIn, sessionPrice } from '../../../shared/quotes'
 import { lookbackSessions, sessionsStart } from '../../../shared/sessions'
 import { useCandles, useQuotes } from '../broker/market'
 import { describeLink, useBrokerStatus } from '../broker/status'
@@ -47,6 +47,7 @@ import { ChartView } from './chartView'
 import { formatPrice, formatSession, formatSigned, formatVolume, percentChange } from './format'
 import { MarketEmpty } from './MarketEmpty'
 import type { PanelProps } from './registry'
+import { SessionTag } from './SessionTag'
 import { describeStatus, emptyMessage, useDailyBars, type EmptyMessage } from './useDailyBars'
 import './market.css'
 
@@ -356,18 +357,28 @@ function ChartQuote({
 }): React.JSX.Element {
   const symbols = symbol ? [symbol] : []
   const quote = useQuotes(symbols)[symbol ?? '']
-  // A few daily closes, for the change after hours, when the stream has moved to the next day.
+  // A few daily closes, for a close the stream no longer holds once it has moved to the next day.
   const daily = useDailyBars(symbols, '5D', 1)[symbol ?? '']
   const now = useSessionNow()
-  const session = sessionPrice(quote, now, closeBeforeIn(daily?.bars ?? []))
-  const last = session?.price ?? data?.last ?? null
-  const base = session ? session.base : (data?.base ?? null)
+  const priced = sessionPrice(quote, now, closesIn(daily?.bars ?? []))
+  const last = priced?.price ?? data?.last ?? null
+  const base = priced ? priced.base : (data?.base ?? null)
   const change =
     last !== null && base ? { points: last - base, percent: percentChange(last, base) } : null
   return (
     <span className="chart-quote">
       <strong>{symbol ?? 'No symbol'}</strong>
       {last !== null && <span className="chart-last num">{formatPrice(last)}</span>}
+      {priced && (
+        <SessionTag
+          session={priced.session}
+          detail={
+            priced.base !== null && priced.baseDate
+              ? `Change from the ${priced.baseDate} close of ${formatPrice(priced.base)}`
+              : undefined
+          }
+        />
+      )}
       {change && showChange && (
         <span className={`num delta ${change.points >= 0 ? 'pos' : 'neg'}`}>
           {formatSigned(change.points)} ({formatSigned(change.percent)}%)

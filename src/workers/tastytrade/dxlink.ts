@@ -21,7 +21,10 @@ export const AGGREGATION_PERIOD = 0.1
 // COMPACT rows arrive in that order.
 export const EVENT_FIELDS: Record<string, readonly string[]> = {
   Quote: ['eventType', 'eventSymbol', 'bidPrice', 'askPrice', 'bidSize', 'askSize'],
-  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'dayId'],
+  // dxFeed's Trade carries regular-hours trades and TradeETH extended-hours ones (dxLink
+  // asyncapi.yml, TradeEvent and TradeETHEvent); a quote keeps whichever traded last.
+  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'time'],
+  TradeETH: ['eventType', 'eventSymbol', 'price', 'size', 'time'],
   Summary: [
     'eventType',
     'eventSymbol',
@@ -148,7 +151,17 @@ function dayDate(dayId: unknown): string | null {
   return n !== null && n > 0 ? new Date(n * 86_400_000).toISOString().slice(0, 10) : null
 }
 
-function quoteFields(event: FeedEvent): Partial<QuoteFields> | null {
+// The last trade from a Trade or TradeETH event, unless the quote already holds a later one.
+function lastTrade(event: FeedEvent, old: Quote | undefined): Partial<QuoteFields> {
+  const price = num(event.price)
+  // dxFeed sends 0 for a symbol with no trade yet.
+  const at = num(event.time) || null
+  const held = old?.lastTime ?? null
+  const later = at === null ? held === null : held === null || at >= held
+  return price !== null && later ? { last: price, lastSize: num(event.size), lastTime: at } : {}
+}
+
+function quoteFields(event: FeedEvent, old: Quote | undefined): Partial<QuoteFields> | null {
   switch (event.eventType) {
     case 'Quote':
       return {
@@ -157,19 +170,18 @@ function quoteFields(event: FeedEvent): Partial<QuoteFields> | null {
         bidSize: num(event.bidSize),
         askSize: num(event.askSize)
       }
+    // Only Trade's day volume is the whole day's; TradeETH's counts extended hours alone.
     case 'Trade':
-      return {
-        last: num(event.price),
-        lastSize: num(event.size),
-        dayVolume: num(event.dayVolume),
-        lastDate: dayDate(event.dayId)
-      }
+      return { ...lastTrade(event, old), dayVolume: num(event.dayVolume) }
+    case 'TradeETH':
+      return lastTrade(event, old)
     case 'Summary':
       return {
         dayOpen: num(event.dayOpenPrice),
         dayHigh: num(event.dayHighPrice),
         dayLow: num(event.dayLowPrice),
         dayClose: num(event.dayClosePrice),
+        dayDate: dayDate(event.dayId),
         prevClose: num(event.prevDayClosePrice),
         prevCloseDate: dayDate(event.prevDayId)
       }
@@ -178,11 +190,11 @@ function quoteFields(event: FeedEvent): Partial<QuoteFields> | null {
   }
 }
 
-// One symbol's quote with a Quote, Trade or Summary event merged in: bid and ask from Quote, the
-// last sale and volume from Trade, the session's open, range and previous close from Summary.
-// null when nothing changed.
+// One symbol's quote with a Quote, Trade, TradeETH or Summary event merged in: bid and ask from
+// Quote, the latest trade from Trade or TradeETH and the day's volume from Trade, the session's
+// open, range and previous close from Summary. null when nothing changed.
 export function mergeQuote(old: Quote | undefined, event: FeedEvent, time: number): Quote | null {
-  const fields = quoteFields(event)
+  const fields = quoteFields(event, old)
   if (!fields) return null
   const base = old ?? emptyQuote(String(event.eventSymbol))
   const keys = Object.keys(fields) as (keyof QuoteFields)[]

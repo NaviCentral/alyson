@@ -70,7 +70,7 @@ describe('Quote merging', () => {
     price: 199.51,
     size: 50,
     dayVolume: 9e6,
-    dayId: 20798
+    time: TIME - 60_000
   }
   const summary = {
     eventType: 'Summary',
@@ -97,6 +97,7 @@ describe('Quote merging', () => {
       askSize: null,
       last: 199.51,
       lastSize: 50,
+      lastTime: TIME - 60_000,
       dayVolume: 9e6,
       dayOpen: 197,
       dayHigh: 201,
@@ -104,10 +105,34 @@ describe('Quote merging', () => {
       dayClose: null,
       prevClose: 198.25,
       // dxFeed's day numbers: 20798 is 2026-12-11.
-      lastDate: '2026-12-11',
+      dayDate: '2026-12-11',
       prevCloseDate: '2026-12-10',
       time: TIME + 2
     })
+  })
+
+  it('keeps whichever of Trade and TradeETH traded last, and the day volume from Trade', () => {
+    const regular = mergeQuote(undefined, trade, TIME)!
+    const eth = { eventType: 'TradeETH', eventSymbol: 'AAPL', price: 199.8, size: 10 }
+    const after = mergeQuote(regular, { ...eth, time: TIME }, TIME)!
+    expect(after).toMatchObject({ last: 199.8, lastSize: 10, lastTime: TIME, dayVolume: 9e6 })
+    // An older trade arriving late, such as a snapshot on subscribing, changes nothing.
+    expect(mergeQuote(after, trade, TIME + 1)).toBeNull()
+    expect(mergeQuote(after, { ...eth, price: 199.1, time: TIME - 120_000 }, TIME + 1)).toBeNull()
+    // Trade's day volume still counts when its last trade is older.
+    expect(mergeQuote(after, { ...trade, dayVolume: 9.1e6 }, TIME + 1)).toMatchObject({
+      last: 199.8,
+      dayVolume: 9.1e6
+    })
+  })
+
+  it('takes a trade with no time only while it has no timed one', () => {
+    const untimed = { eventType: 'Trade', eventSymbol: 'AAPL', price: 199.51, size: 50, time: 0 }
+    const first = mergeQuote(undefined, untimed, TIME)!
+    expect(first).toMatchObject({ last: 199.51, lastTime: null })
+    const timed = mergeQuote(first, { ...untimed, price: 199.6, time: TIME }, TIME)!
+    expect(timed).toMatchObject({ last: 199.6, lastTime: TIME })
+    expect(mergeQuote(timed, { ...untimed, price: 199 }, TIME + 1)).toBeNull()
   })
 
   it('leaves the other events’ fields alone and clears a field sent as NaN', () => {

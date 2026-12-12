@@ -1,6 +1,7 @@
 import './shell.css'
 
 import { useEffect, useRef } from 'react'
+import type { TradingSession } from '../../../shared/quotes'
 import { MODULES, type WindowState } from '../../../shared/state'
 import { describeLink, useBrokerStatus } from '../broker/status'
 import { MODULE_LABELS } from '../settings/labels'
@@ -95,18 +96,35 @@ function ViewToggle({ win }: { win: WindowState }): React.JSX.Element {
   )
 }
 
+const MARKET_LABELS: Record<TradingSession | 'closed', string> = {
+  pre: 'Pre-market',
+  regular: 'Market open',
+  after: 'After hours',
+  overnight: 'Overnight',
+  closed: 'Market closed'
+}
+
+const LED: Record<TradingSession | 'closed', string> = {
+  pre: 'extended',
+  regular: 'open',
+  after: 'extended',
+  overnight: 'extended',
+  closed: 'closed'
+}
+
 function MarketStatus(): React.JSX.Element {
-  const { open, time } = useMarketClock()
+  const { session, time } = useMarketClock()
   return (
     <div
       className="market"
       title={
-        'NYSE regular hours, 9:30 a.m. to 4:00 p.m. Eastern, Monday to Friday.\n' +
+        'US stock sessions, Eastern: overnight 8 p.m. to 4 a.m. from Sunday night to Friday\n' +
+        'morning, pre-market 4:00 to 9:30, regular hours 9:30 to 4:00, after hours to 8 p.m.\n' +
         'Market holidays and early closes are not included yet.'
       }
     >
-      <span className={`led ${open ? 'open' : 'closed'}`} />
-      <span>{open ? 'Market open' : 'Market closed'}</span>
+      <span className={`led ${LED[session ?? 'closed']}`} />
+      <span>{MARKET_LABELS[session ?? 'closed']}</span>
       <span className="clock num">{time} ET</span>
     </div>
   )

@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { Quote } from '../../../shared/broker'
 import type { DailyBars } from '../../../shared/market'
-import { closeBeforeIn, sessionPrice } from '../../../shared/quotes'
+import { closesIn, sessionPrice, type TradingSession } from '../../../shared/quotes'
 import { useQuotes } from '../broker/market'
 import { useBrokerStatus } from '../broker/status'
 import { DataTable, type Column } from '../components/DataTable'
@@ -9,6 +9,7 @@ import { PanelHeader } from '../layout/PanelHeader'
 import { currentWindowId, dispatch, useWindow } from '../store'
 import { formatPrice, formatSigned, percentChange } from './format'
 import { MarketEmpty } from './MarketEmpty'
+import { SessionTag } from './SessionTag'
 import { useSessionNow } from '../shell/market'
 import { NO_KEY_MESSAGE, useDailyBars } from './useDailyBars'
 import './market.css'
@@ -18,6 +19,8 @@ interface Row {
   last: number | null
   change: number | null
   closes: number[]
+  // The session the streamed last trade came from.
+  session?: TradingSession | null
 }
 
 // From Massive's daily bars: the last close, its change, and the month's closes.
@@ -33,17 +36,23 @@ function dailyRow(symbol: string, result: DailyBars | undefined): Row {
   }
 }
 
-// The streamed price for the session and its change, once there is a quote. Outside regular
-// hours that is the latest close, measured from the close before it in Massive's bars.
+// The streamed latest trade, from any session, and its change from the last regular close,
+// once there is a quote. Massive's bars fill in closes the stream does not hold.
 function liveRow(
   row: Row,
   quote: Quote | undefined,
   result: DailyBars | undefined,
   now: number
 ): Row & { live: boolean } {
-  const session = sessionPrice(quote, now, closeBeforeIn(result?.bars ?? []))
-  return session
-    ? { ...row, last: session.price, change: session.change, live: session.live }
+  const priced = sessionPrice(quote, now, closesIn(result?.bars ?? []))
+  return priced
+    ? {
+        ...row,
+        last: priced.price,
+        change: priced.change,
+        session: priced.session,
+        live: priced.live
+      }
     : { ...row, live: false }
 }
 
@@ -74,7 +83,15 @@ const COLUMNS: Column<Row>[] = [
     header: 'Last',
     priority: 90,
     numeric: true,
-    render: (row) => (row.last === null ? '–' : formatPrice(row.last))
+    render: (row) =>
+      row.last === null ? (
+        '–'
+      ) : (
+        <>
+          <SessionTag session={row.session} />
+          {formatPrice(row.last)}
+        </>
+      )
   },
   {
     id: 'change',
@@ -145,7 +162,7 @@ export function WatchlistPanel(): React.JSX.Element {
         sub={
           streaming ? (
             <span className="watchlist-sub">
-              {broker?.synthetic ? 'Synthetic' : live ? 'Live' : 'Last close'}
+              {broker?.synthetic ? 'Synthetic' : live ? 'Live' : 'Last trade'}
               {chipView}
             </span>
           ) : (

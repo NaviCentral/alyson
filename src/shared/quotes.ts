@@ -2,73 +2,107 @@ import type { Quote } from './broker'
 import type { Bar } from './chart'
 import { easternParts, timeToDate, weekday } from './market'
 
-// The price to show for a symbol and its change, by the plan's trading session: regular hours
-// only, so pre-market and after-hours trades are left out.
+// The price to show for a symbol: its latest trade in any session, since US stocks trade 23
+// hours a day on weekdays, tagged with the session it came from and measured from the last
+// regular-hours close before it (docs/PLAN.md, Trading session).
 
-const OPEN_MINUTE = 9 * 60 + 30
-const CLOSE_MINUTE = 16 * 60
+const PRE_OPEN = 4 * 60
+const OPEN = 9 * 60 + 30
+const CLOSE = 16 * 60
+const AFTER_CLOSE = 20 * 60
+// Longer than any one session and shorter than the gap between a session and the same one the
+// next day, so a trade this recent in the session trading now belongs to it.
+const SESSION_SPAN_MS = 12 * 3_600_000
+
+export type TradingSession = 'pre' | 'regular' | 'after' | 'overnight'
+
+export const SESSION_TAGS: Record<Exclude<TradingSession, 'regular'>, string> = {
+  pre: 'PRE',
+  after: 'AH',
+  overnight: 'OVN'
+}
+
+export const SESSION_NAMES: Record<TradingSession, string> = {
+  pre: 'Pre-market',
+  regular: 'Regular hours',
+  after: 'After hours',
+  overnight: 'Overnight'
+}
+
+// The US equity session trading at a moment, Eastern: overnight 8 p.m. to 4 a.m. from Sunday
+// night to Friday morning, pre-market from 4:00, regular hours 9:30 to 16:00, after hours to
+// 20:00. null over the weekend. Market holidays are not known yet.
+export function tradingSession(ms: number): TradingSession | null {
+  const { date, minute } = easternParts(ms)
+  const day = weekday(date)
+  if (day === 6) return null
+  if (day === 0) return minute >= AFTER_CLOSE ? 'overnight' : null
+  if (minute < PRE_OPEN) return 'overnight'
+  if (minute < OPEN) return 'pre'
+  if (minute < CLOSE) return 'regular'
+  if (minute < AFTER_CLOSE) return 'after'
+  return day === 5 ? null : 'overnight'
+}
 
 export interface SessionPrice {
   price: number
-  // The close of the session before, and the change from it in percent.
+  // The last regular-hours close before the trade, the session it closed, and the change from
+  // it in percent.
   base: number | null
+  baseDate: string | null
   change: number | null
-  // The session the price belongs to, YYYY-MM-DD.
-  session: string
-  // True while that session is trading.
+  // The session the trade came from; null when the quote does not say when it traded.
+  session: TradingSession | null
+  // True while that session is still trading.
   live: boolean
 }
 
-// Weekdays 9:30 to 16:00 Eastern. Market holidays are not known yet.
-export function inRegularHours(now: number): boolean {
-  const { date, minute } = easternParts(now)
-  const day = weekday(date)
-  return day !== 0 && day !== 6 && minute >= OPEN_MINUTE && minute < CLOSE_MINUTE
-}
+// From daily bars, oldest first: each session's close by its date.
+export const closesIn = (bars: readonly Bar[]): Map<string, number> =>
+  new Map(bars.map((bar) => [timeToDate(bar.time), bar.close]))
 
-const percent = (price: number, base: number | null | undefined): number | null =>
-  base ? ((price - base) / base) * 100 : null
-
-const priced = (
-  price: number,
-  base: number | null | undefined,
-  session: string,
-  live: boolean
-): SessionPrice => ({ price, base: base ?? null, change: percent(price, base), session, live })
-
-// From daily bars, oldest first: the close of the last session before `date`.
-export const closeBeforeIn =
-  (bars: readonly Bar[]) =>
-  (date: string): number | null =>
-    bars.findLast((bar) => timeToDate(bar.time) < date)?.close ?? null
-
-// `closeBefore(date)` is the close of the last session before that date, from daily history;
-// it is needed after the stream has moved on to the next day.
+// `closes` is daily history by session date. The stream's own closes win over it, but it is
+// needed for the close before the latest one once the stream has moved on to the next day.
 export function sessionPrice(
   quote: Quote | undefined,
   now: number,
-  closeBefore: (date: string) => number | null
+  closes: ReadonlyMap<string, number>
 ): SessionPrice | null {
-  if (!quote) return null
-  const today = easternParts(now).date
-  const { last, lastDate, prevClose, prevCloseDate, dayClose } = quote
+  if (!quote || quote.last === null) return null
+  const { last, lastTime, prevClose } = quote
+  if (!lastTime) {
+    // A source that does not say when it traded: taken as it comes.
+    const change = prevClose ? ((last - prevClose) / prevClose) * 100 : null
+    return {
+      price: last,
+      base: prevClose,
+      baseDate: null,
+      change,
+      session: null,
+      live: true
+    }
+  }
 
-  // A quote without dates (the synthetic feed, or a symbol the stream does not date) is taken
-  // as it comes.
-  if (last !== null && (!lastDate || (inRegularHours(now) && lastDate === today))) {
-    return priced(last, prevClose, today, true)
+  const known = new Map(closes)
+  if (quote.prevCloseDate && prevClose !== null) known.set(quote.prevCloseDate, prevClose)
+  if (quote.dayDate && quote.dayClose != null) known.set(quote.dayDate, quote.dayClose)
+  // A session's close counts once it ended before the trade: earlier days, or the trade's own
+  // day for a trade after 16:00.
+  const traded = easternParts(lastTime)
+  let baseDate: string | null = null
+  for (const date of known.keys()) {
+    const ended = date < traded.date || (date === traded.date && traded.minute >= CLOSE)
+    if (ended && (baseDate === null || date > baseDate)) baseDate = date
   }
-  // Some time after the close DXLink starts the next day, which then holds that day's pre-market
-  // until it opens: its previous close is the latest session's own close, and the change has to
-  // be measured from the close before it.
-  const notOpened =
-    !!lastDate &&
-    (lastDate > today || (lastDate === today && easternParts(now).minute < OPEN_MINUTE))
-  if (notOpened && prevCloseDate && prevClose !== null) {
-    return priced(prevClose, closeBefore(prevCloseDate), prevCloseDate, false)
+  // A previous close the source does not date (the synthetic feed) is taken as the one before.
+  const base = baseDate === null ? (quote.prevCloseDate ? null : prevClose) : known.get(baseDate)!
+  const session = tradingSession(lastTime)
+  return {
+    price: last,
+    base,
+    baseDate,
+    change: base ? ((last - base) / base) * 100 : null,
+    session,
+    live: session !== null && session === tradingSession(now) && now - lastTime < SESSION_SPAN_MS
   }
-  // Closed but not yet moved on: the session's official close, else its last regular trade.
-  const close = dayClose ?? last
-  if (close === null || !lastDate) return null
-  return priced(close, prevClose, lastDate, false)
 }

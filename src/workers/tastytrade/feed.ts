@@ -235,8 +235,9 @@ export class TastytradeFeed implements MarketFeed {
     return { key, bars: stream.series.since(info.from), snapshot: true, complete: info.complete }
   }
 
-  // Works out what the stream should carry. A quote needs Quote, Trade and Summary; greeks need
-  // Greeks, and Quote for an option's bid and ask. A symbol wanted both ways is subscribed once.
+  // Works out what the stream should carry. A quote needs Quote, Trade, TradeETH and Summary;
+  // greeks need Greeks, and Quote for an option's bid and ask. A symbol wanted both ways is
+  // subscribed once.
   private plan(subscriptions: Subscription[]): void {
     const wanted = new Map<string, StreamEntry>()
     const want = (type: string, symbol: string, fromTime?: number): void => {
@@ -300,6 +301,7 @@ export class TastytradeFeed implements MarketFeed {
       if (s.kind === 'quote') {
         want('Quote', s.symbol)
         want('Trade', s.symbol)
+        want('TradeETH', s.symbol)
         want('Summary', s.symbol)
       } else if (s.kind === 'greeks') {
         want('Greeks', s.symbol)

@@ -101,8 +101,11 @@ export interface Quote {
   ask: number | null
   bidSize: number | null
   askSize: number | null
+  // The latest trade in any session: pre-market, regular, after hours or overnight.
   last: number | null
   lastSize: number | null
+  // When that trade happened; absent when the source does not say.
+  lastTime?: number | null
   dayVolume: number | null
   dayOpen: number | null
   dayHigh: number | null
@@ -110,11 +113,12 @@ export interface Quote {
   prevClose: number | null
   // The session's official close, once it has one.
   dayClose?: number | null
-  // Sessions as YYYY-MM-DD: the one the last trade belongs to, and the one prevClose closed.
-  // After the close the stream starts the next day, so prevClose can be the latest session's
-  // own close rather than the one before it.
-  lastDate?: string | null
+  // Sessions as YYYY-MM-DD: the one the day's open, range and close belong to, and the one
+  // prevClose closed. After the close the stream starts the next day, so prevClose can be the
+  // latest session's own close rather than the one before it.
+  dayDate?: string | null
   prevCloseDate?: string | null
+  // When this quote last changed.
   time: number
 }
 

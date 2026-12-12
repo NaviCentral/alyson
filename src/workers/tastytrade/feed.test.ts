@@ -203,10 +203,16 @@ describe('Tastytrade feed: protocol', () => {
       'Greeks',
       'Quote',
       'Summary',
-      'Trade'
+      'Trade',
+      'TradeETH'
     ])
     expect(socket.sent[4]).toMatchObject({ type: 'FEED_SUBSCRIPTION', channel: 1, reset: true })
-    expect(entries(socket.sent[4], 'add')).toEqual(['Quote SPY', 'Summary SPY', 'Trade SPY'])
+    expect(entries(socket.sent[4], 'add')).toEqual([
+      'Quote SPY',
+      'Summary SPY',
+      'Trade SPY',
+      'TradeETH SPY'
+    ])
     expect(t.states.map((s) => s.state)).toEqual(['connecting', 'connected'])
   })
 
@@ -247,13 +253,18 @@ describe('Tastytrade feed: subscriptions', () => {
       'Quote .SPY261218C600',
       'Quote SPY',
       'Summary SPY',
-      'Trade SPY'
+      'Trade SPY',
+      'TradeETH SPY'
     ])
 
     t.feed.setSubscriptions([quote('SPY'), quote('.SPY261218C600'), greeks('.SPY261218C600')])
     const [added] = socket.subscriptions().slice(1)
     expect(added.reset).toBeUndefined()
-    expect(entries(added, 'add')).toEqual(['Summary .SPY261218C600', 'Trade .SPY261218C600'])
+    expect(entries(added, 'add')).toEqual([
+      'Summary .SPY261218C600',
+      'Trade .SPY261218C600',
+      'TradeETH .SPY261218C600'
+    ])
     expect(added.remove).toBeUndefined()
 
     t.feed.setSubscriptions([greeks('.SPY261218C600'), quote('QQQ')])
@@ -263,9 +274,16 @@ describe('Tastytrade feed: subscriptions', () => {
       'Summary .SPY261218C600',
       'Summary SPY',
       'Trade .SPY261218C600',
-      'Trade SPY'
+      'Trade SPY',
+      'TradeETH .SPY261218C600',
+      'TradeETH SPY'
     ])
-    expect(entries(changes[1], 'add')).toEqual(['Quote QQQ', 'Summary QQQ', 'Trade QQQ'])
+    expect(entries(changes[1], 'add')).toEqual([
+      'Quote QQQ',
+      'Summary QQQ',
+      'Trade QQQ',
+      'TradeETH QQQ'
+    ])
 
     t.feed.setSubscriptions([greeks('.SPY261218C600'), quote('QQQ')])
     expect(socket.subscriptions()).toHaveLength(4)
@@ -314,7 +332,7 @@ describe('Tastytrade feed: data', () => {
       'Quote',
       ['Quote', 'AAPL', 199.5, 199.52, 300, 'NaN', 'Quote', 'MSFT', 410, 410.1, 100, 200],
       'Trade',
-      ['Trade', 'AAPL', 199.51, 50, 9_000_000, 20798],
+      ['Trade', 'AAPL', 199.51, 50, 9_000_000, START],
       'Summary',
       ['Summary', 'AAPL', 20798, 197, 201, 196.5, 'NaN', 20797, 198.25]
     ])
@@ -328,7 +346,8 @@ describe('Tastytrade feed: data', () => {
       last: 199.51,
       dayVolume: 9_000_000,
       prevClose: 198.25,
-      lastDate: '2026-12-11',
+      lastTime: START,
+      dayDate: '2026-12-11',
       prevCloseDate: '2026-12-10'
     })
   })
@@ -336,7 +355,7 @@ describe('Tastytrade feed: data', () => {
   it('hands over the latest quote it holds, for a window joining a running subscription', async () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
-    socket.data(['Trade', ['Trade', 'AAPL', 199.51, 50, 9_000_000, 20798]])
+    socket.data(['Trade', ['Trade', 'AAPL', 199.51, 50, 9_000_000, START]])
     const latest = t.feed.latest(['quote:AAPL', 'quote:MSFT', 'greeks:AAPL'])
     expect(latest.quotes.map((q) => [q.symbol, q.last])).toEqual([['AAPL', 199.51]])
     expect(latest.greeks).toEqual([])
@@ -349,7 +368,7 @@ describe('Tastytrade feed: data', () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
     for (let i = 0; i < 20; i++) {
-      socket.data(['Trade', ['Trade', 'AAPL', 100 + i, 1, 1000 + i, 20798]])
+      socket.data(['Trade', ['Trade', 'AAPL', 100 + i, 1, 1000 + i, START + i]])
       await t.advance(50)
     }
     await t.advance(250)
@@ -366,7 +385,7 @@ describe('Tastytrade feed: data', () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])
     t.feed.setSubscriptions([])
-    socket.data(['Trade', ['Trade', 'AAPL', 100, 1, 1000, 20798]])
+    socket.data(['Trade', ['Trade', 'AAPL', 100, 1, 1000, START]])
     await t.advance(250)
     expect(t.ticks).toEqual([])
   })
@@ -444,7 +463,8 @@ describe('Tastytrade feed: reconnecting', () => {
       'Candle SPY{=5m,tho=true}',
       'Quote SPY',
       'Summary SPY',
-      'Trade SPY'
+      'Trade SPY',
+      'TradeETH SPY'
     ])
     expect(t.tokenCalls).toHaveLength(1)
   })
