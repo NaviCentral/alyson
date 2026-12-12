@@ -1,5 +1,5 @@
 import { describeRule, type AlertRule, type NewAlertRule } from './alerts'
-import { RANGES, type ChartStyle, type Range } from './chart'
+import { RANGES, chartChange, type ChartStyle, type Range, type SessionLine } from './chart'
 import {
   TEXT_SIZES,
   type Action,
@@ -117,10 +117,36 @@ const style = oneOf<ChartStyle>(
   { candle: 'candlesticks' }
 )
 
+const overlay = oneOf<'on' | 'off'>(
+  'overlay',
+  { OVER: 'on', OVERLAY: 'on', OVERLAID: 'on', NOOVER: 'off', NOOVERLAY: 'off' },
+  { on: 'sessions over each other', off: 'sessions one after another' }
+)
+
+const across = oneOf<SessionLine>(
+  'across',
+  { MED: 'median', MEDIAN: 'median', MEAN: 'mean', AVG: 'mean', AVERAGE: 'mean' },
+  { median: 'median across sessions', mean: 'mean across sessions' }
+)
+
 const module = (required = false): ArgSpec => ({
   ...oneOf<ModuleId>('module', { TRADE: 'trade', STUDY: 'study' }),
   required
 })
+
+// An overlay with no line named draws the median, so SPY C 5D OVER is the plan's "last five
+// days overlaid with a median line" whatever the chart showed before.
+const chartArgs = (args: Args): ReturnType<typeof chartChange> =>
+  chartChange({
+    range: args.range as Range | undefined,
+    style: args.style as ChartStyle | undefined,
+    overlay: args.overlay === undefined ? undefined : args.overlay === 'on',
+    across: args.across
+      ? [args.across as SessionLine]
+      : args.overlay === 'on'
+        ? ['median']
+        : undefined
+  })
 
 const focus = (symbol: string | null, ctx: CommandContext): Action[] =>
   symbol ? [{ type: 'focusSymbol', window: ctx.window, symbol }] : []
@@ -184,20 +210,29 @@ export const COMMANDS: CommandSpec[] = [
     codes: ['C', 'CHART', 'GP'],
     takesSymbol: true,
     summary: 'Chart a symbol',
-    args: [range, style],
+    args: [range, style, overlay, across],
     example: 'AAPL C 6M',
-    describe: (symbol, args) =>
-      ['Chart', symbol, args.range && describeRange(String(args.range)), args.style]
+    describe: (symbol, args) => {
+      const chart = chartArgs(args)
+      return [
+        'Chart',
+        symbol,
+        chart.range && describeRange(chart.range),
+        chart.style,
+        chart.grouping === 'session' ? 'sessions overlaid' : args.overlay && 'not overlaid',
+        chart.across?.join(' and ')
+      ]
         .filter(Boolean)
-        .join(' · '),
+        .join(' · ')
+    },
     run: (symbol, args, ctx) => {
       const actions = focus(symbol, ctx)
-      const chart: { range?: Range; style?: ChartStyle } = {}
-      if (args.range) chart.range = args.range as Range
-      if (args.style) chart.style = args.style as ChartStyle
+      const chart = chartArgs(args)
       if (ctx.chart && Object.keys(chart).length) {
         actions.push({ type: 'updateChart', key: ctx.chart.key, panelId: ctx.chart.panelId, chart })
       }
+      // The chart may share its tab group with the option chain.
+      actions.push({ type: 'showPanel', window: ctx.window, panel: 'chart' })
       return { actions }
     }
   },

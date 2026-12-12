@@ -78,8 +78,27 @@ const eastern = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23'
 })
 
+const HOUR_MS = 3_600_000
+
+// Eastern's offset from UTC for each UTC hour seen. US clocks change on the hour, so an hour has
+// one offset, and charts that place thousands of bars ask Intl once an hour, not once a bar.
+const offsets = new Map<number, number>()
+
 // US market dates and times are Eastern, whatever the computer's own time zone.
 export function easternParts(ms: number): { date: string; minute: number } {
-  const p = Object.fromEntries(eastern.formatToParts(ms).map((part) => [part.type, part.value]))
-  return { date: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute) }
+  const hour = Math.floor(ms / HOUR_MS)
+  let offset = offsets.get(hour)
+  if (offset === undefined) {
+    const p = Object.fromEntries(
+      eastern.formatToParts(hour * HOUR_MS).map((part) => [part.type, part.value])
+    )
+    offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - hour * HOUR_MS
+    if (offsets.size > 100_000) offsets.clear()
+    offsets.set(hour, offset)
+  }
+  const wall = new Date(ms + offset)
+  return {
+    date: wall.toISOString().slice(0, 10),
+    minute: wall.getUTCHours() * 60 + wall.getUTCMinutes()
+  }
 }

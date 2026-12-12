@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { Quote } from '../../../shared/broker'
-import { timeToDate, type DailyBars } from '../../../shared/market'
-import { sessionPrice } from '../../../shared/quotes'
+import type { DailyBars } from '../../../shared/market'
+import { closeBeforeIn, sessionPrice } from '../../../shared/quotes'
 import { useQuotes } from '../broker/market'
 import { useBrokerStatus } from '../broker/status'
 import { DataTable, type Column } from '../components/DataTable'
@@ -41,10 +41,7 @@ function liveRow(
   result: DailyBars | undefined,
   now: number
 ): Row & { live: boolean } {
-  const bars = result?.bars ?? []
-  const closeBefore = (date: string): number | null =>
-    bars.findLast((bar) => timeToDate(bar.time) < date)?.close ?? null
-  const session = sessionPrice(quote, now, closeBefore)
+  const session = sessionPrice(quote, now, closeBeforeIn(result?.bars ?? []))
   return session
     ? { ...row, last: session.price, change: session.change, live: session.live }
     : { ...row, live: false }

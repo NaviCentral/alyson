@@ -48,7 +48,16 @@ describe('parse', () => {
     ],
     ['C ALERT >= 70.5', 'alert', 'C', { condition: 'above', level: 70.5 }],
     ['ALERT < .5', 'alert', null, { condition: 'below', level: 0.5 }],
-    ['ALERTS', 'alerts', null, {}]
+    ['ALERTS', 'alerts', null, {}],
+    ['SPY C 5D OVER', 'chart', 'SPY', { range: '5D', overlay: 'on' }],
+    [
+      'spy chart 5 days overlay median',
+      'chart',
+      'SPY',
+      { range: '5D', overlay: 'on', across: 'median' }
+    ],
+    ['C OVER MEAN', 'chart', null, { overlay: 'on', across: 'mean' }],
+    ['C NOOVER', 'chart', null, { overlay: 'off' }]
   ])('%s', (input, id, symbol, args) => {
     const result = parse(input)
     expect(result).toMatchObject({ ok: true, symbol, args })
@@ -71,7 +80,9 @@ describe('parse', () => {
     ['SPY ALERT > 6O0', 'does not understand "6O0"'],
     ['SPY ALERT > 600 610', 'does not understand "610"'],
     ['SPY ALERT > < 600', 'does not understand "<"'],
-    ['SPY ALERTS', 'ALERTS does not take a symbol']
+    ['SPY ALERTS', 'ALERTS does not take a symbol'],
+    ['C OVER NOOVER', 'does not understand "NOOVER"'],
+    ['C MED MEAN', 'does not understand "MEAN"']
   ])('rejects %j', (input, message) => {
     const result = parse(input)
     expect(result.ok).toBe(false)
@@ -111,6 +122,41 @@ describe('alert commands', () => {
   })
 })
 
+describe('chart', () => {
+  const ctx: CommandContext = {
+    window: 'main',
+    state: MAIN_WINDOW,
+    chart: { key: 'trade:full', panelId: 'trade-chart' }
+  }
+  const chartOf = (input: string): unknown => {
+    const result = parse(input)
+    if (!result.ok) throw new Error(result.error)
+    const actions = result.command.run(result.symbol, result.args, ctx).actions
+    return actions.find((a) => a.type === 'updateChart')?.chart
+  }
+
+  it.each([
+    // The plan's example: the last five days overlaid with a median line, in one command.
+    ['SPY C 5D OVER', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C OVER', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C 5D OVER MEAN', { range: '5D', interval: 'minute', grouping: 'session', across: ['mean'] }],
+    ['C MED', { range: '5D', interval: 'minute', grouping: 'session', across: ['median'] }],
+    ['C 1D', { range: '1D', interval: 'minute', grouping: 'none' }],
+    ['C 6M', { range: '6M', interval: 'day', grouping: 'none' }],
+    ['C NOOVER', { grouping: 'none' }],
+    ['C LINE', { style: 'line' }]
+  ])('%s', (input, chart) => {
+    expect(chartOf(input)).toEqual(chart)
+  })
+
+  it('says what the overlay command will do', () => {
+    const result = parse('SPY C 5D OVER')
+    expect(result.ok && result.command.describe(result.symbol, result.args)).toBe(
+      'Chart · SPY · 5 days · sessions overlaid · median'
+    )
+  })
+})
+
 describe('complete', () => {
   const recent = ['AAPL', 'C', 'CRM', 'AMZN']
   const ranges = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '2Y', '5Y']
@@ -128,10 +174,11 @@ describe('complete', () => {
     ['SPY ALERT >', []],
     ['SPY ALERT > 600 ', ['LAST', 'MID', 'ONCE', 'REPEAT']],
     ['SPY ALERT b', ['BELOW']],
-    ['AAPL C ', [...ranges, 'CANDLE', 'LINE']],
-    ['aapl c 6m ', ['CANDLE', 'LINE']],
+    ['AAPL C ', [...ranges, 'CANDLE', 'LINE', 'OVER']],
+    ['aapl c 6m ', ['CANDLE', 'LINE', 'OVER', 'NOOVER', 'MED', 'MEAN']],
+    ['aapl c 5d o', ['OVER']],
     ['AAPL chart 6 months l', ['LINE']],
-    ['C C ', [...ranges, 'CANDLE', 'LINE']],
+    ['C C ', [...ranges, 'CANDLE', 'LINE', 'OVER']],
     ['THEME h', ['HIGH-CONTRAST']],
     ['THEME HIGHC', ['HIGH-CONTRAST']],
     ['THEME HC', []],
