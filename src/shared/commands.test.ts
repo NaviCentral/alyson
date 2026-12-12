@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, FOCUS, GRAMMAR, complete, parse, type CommandContext } from './commands'
+import {
+  COMMANDS,
+  FOCUS,
+  GRAMMAR,
+  complete,
+  parse,
+  type CommandContext,
+  type Outcome
+} from './commands'
 import { MAIN_WINDOW } from './defaults'
 
 describe('parse', () => {
@@ -23,7 +31,24 @@ describe('parse', () => {
     ['SPX OMON GO', 'chain', 'SPX', {}],
     ['OC', 'chain', null, {}],
     ['OC C', 'chart', 'OC', {}],
-    ['$OC OC', 'chain', 'OC', {}]
+    ['$OC OC', 'chain', 'OC', {}],
+    ['SPY ALERT > 600', 'alert', 'SPY', { condition: 'above', level: 600 }],
+    ['SPY ALERT < 580', 'alert', 'SPY', { condition: 'below', level: 580 }],
+    [
+      'spy alert below 580.25 mid repeat',
+      'alert',
+      'SPY',
+      { condition: 'below', level: 580.25, price: 'mid', repeat: 'repeat' }
+    ],
+    [
+      'QQQ ALRT 500 OVER ONCE GO',
+      'alert',
+      'QQQ',
+      { condition: 'above', level: 500, repeat: 'once' }
+    ],
+    ['C ALERT >= 70.5', 'alert', 'C', { condition: 'above', level: 70.5 }],
+    ['ALERT < .5', 'alert', null, { condition: 'below', level: 0.5 }],
+    ['ALERTS', 'alerts', null, {}]
   ])('%s', (input, id, symbol, args) => {
     const result = parse(input)
     expect(result).toMatchObject({ ok: true, symbol, args })
@@ -38,11 +63,51 @@ describe('parse', () => {
     ['AAPL THEME DARK', 'THEME does not take a symbol'],
     ['$1ABC', 'not a valid symbol'],
     ['C 6M 1Y', 'does not understand "1Y"'],
-    ['AAPL OC 6M', 'OC does not understand "6M"']
+    ['AAPL OC 6M', 'OC does not understand "6M"'],
+    ['SPY ALERT 600', 'ALERT needs a condition'],
+    ['SPY ALERT >', 'ALERT needs a level'],
+    ['SPY ALERT > 0', 'does not understand "0"'],
+    ['SPY ALERT > -5', 'does not understand "-5"'],
+    ['SPY ALERT > 6O0', 'does not understand "6O0"'],
+    ['SPY ALERT > 600 610', 'does not understand "610"'],
+    ['SPY ALERT > < 600', 'does not understand "<"'],
+    ['SPY ALERTS', 'ALERTS does not take a symbol']
   ])('rejects %j', (input, message) => {
     const result = parse(input)
     expect(result.ok).toBe(false)
     expect(!result.ok && result.error).toContain(message)
+  })
+})
+
+describe('alert commands', () => {
+  const ctx = (focusedSymbol: string | null): CommandContext => ({
+    window: 'main',
+    state: { ...MAIN_WINDOW, focusedSymbol },
+    chart: null
+  })
+  const outcome = (input: string, focused: string | null = 'AAPL'): Outcome => {
+    const result = parse(input)
+    if (!result.ok) throw new Error(result.error)
+    return result.command.run(result.symbol, result.args, ctx(focused))
+  }
+
+  it('creates a one-time alert on the last trade unless told otherwise', () => {
+    expect(outcome('SPY ALERT > 600')).toEqual({
+      actions: [],
+      alert: { symbol: 'SPY', condition: 'above', level: 600, price: 'last', once: true }
+    })
+    expect(outcome('SPY ALERT UNDER 579.5 MID EVERY').alert).toEqual({
+      symbol: 'SPY',
+      condition: 'below',
+      level: 579.5,
+      price: 'mid',
+      once: false
+    })
+  })
+
+  it('uses the focused symbol when none is typed, and needs one', () => {
+    expect(outcome('ALERT < 180', 'AAPL').alert).toMatchObject({ symbol: 'AAPL', level: 180 })
+    expect(outcome('ALERT < 180', null)).toEqual({ actions: [] })
   })
 })
 
@@ -52,13 +117,17 @@ describe('complete', () => {
 
   it.each([
     ['', []],
-    ['A', ['AAPL', 'AMZN']],
+    ['A', ['AAPL', 'AMZN', 'ALERT', 'ALERTS']],
     ['$A', ['$AAPL', '$AMZN']],
     ['C', ['$C', 'CRM', 'CHAIN']],
     ['o', ['OC']],
     ['th', ['THEME']],
-    ['AAPL ', ['C', 'OC']],
+    ['AAPL ', ['C', 'OC', 'ALERT']],
     ['AAPL OC ', []],
+    ['SPY ALERT ', ['ABOVE', 'BELOW', 'LAST', 'MID', 'ONCE', 'REPEAT']],
+    ['SPY ALERT >', []],
+    ['SPY ALERT > 600 ', ['LAST', 'MID', 'ONCE', 'REPEAT']],
+    ['SPY ALERT b', ['BELOW']],
     ['AAPL C ', [...ranges, 'CANDLE', 'LINE']],
     ['aapl c 6m ', ['CANDLE', 'LINE']],
     ['AAPL chart 6 months l', ['LINE']],

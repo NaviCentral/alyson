@@ -1,3 +1,4 @@
+import type { AlertsApi } from './alerts'
 import type { BrokerApi } from './broker'
 import type { CheckName, CheckResult } from './checks'
 import type { MarketApi } from './market'
@@ -30,4 +31,5 @@ export interface AlysonApi {
   onUi(listener: (request: UiRequest) => void): () => void
   market: MarketApi
   broker: BrokerApi
+  alerts: AlertsApi
 }

@@ -1,3 +1,4 @@
+import { describeRule, type AlertRule, type NewAlertRule } from './alerts'
 import { RANGES, type ChartStyle, type Range } from './chart'
 import {
   TEXT_SIZES,
@@ -20,6 +21,8 @@ export interface CommandContext {
 export interface Outcome {
   actions: Action[]
   ui?: 'settings' | 'help'
+  // Saved by the main process, outside the app state.
+  alert?: NewAlertRule
 }
 
 type Value = string | number | boolean
@@ -126,6 +129,43 @@ const showModule = (m: ModuleId, ctx: CommandContext): Action[] => [
   { type: 'showModule', window: ctx.window, module: m },
   { type: 'setView', window: ctx.window, view: 'single' }
 ]
+
+const condition = oneOf<AlertRule['condition']>(
+  'condition',
+  {
+    ABOVE: 'above',
+    '>': 'above',
+    '>=': 'above',
+    OVER: 'above',
+    BELOW: 'below',
+    '<': 'below',
+    '<=': 'below',
+    UNDER: 'below'
+  },
+  { above: 'price rises to the level', below: 'price falls to the level' }
+)
+
+const level: ArgSpec = {
+  name: 'level',
+  // Any price, so there is nothing for completion to offer.
+  values: [],
+  parse: (t) => {
+    const n = /^(\d+\.?\d*|\.\d+)$/.test(t) ? Number(t) : 0
+    return n > 0 ? n : undefined
+  }
+}
+
+const basis = oneOf<AlertRule['price']>(
+  'price',
+  { LAST: 'last', MID: 'mid' },
+  { last: 'last trade (the default)', mid: 'middle of the bid and ask' }
+)
+
+const repeat = oneOf(
+  'repeat',
+  { ONCE: 'once', REPEAT: 'repeat', EVERY: 'repeat' },
+  { once: 'fire once, then switch off (the default)', repeat: 'fire on every crossing' }
+)
 
 export const FOCUS: CommandSpec = {
   id: 'focus',
@@ -314,6 +354,59 @@ export const COMMANDS: CommandSpec[] = [
     example: 'HELP',
     describe: () => 'List commands',
     run: () => ({ actions: [], ui: 'help' })
+  },
+  {
+    id: 'alert',
+    codes: ['ALERT', 'ALRT'],
+    takesSymbol: true,
+    summary: 'Alert when the price crosses a level (once, unless REPEAT)',
+    args: [{ ...condition, required: true }, { ...level, required: true }, basis, repeat],
+    example: 'SPY ALERT > 600',
+    describe: (symbol, args) =>
+      symbol
+        ? [
+            'Alert',
+            describeRule({
+              symbol,
+              condition: args.condition as AlertRule['condition'],
+              level: Number(args.level)
+            }),
+            args.price === 'mid' && 'mid',
+            args.repeat === 'repeat' ? 'every crossing' : 'once'
+          ]
+            .filter(Boolean)
+            .join(' · ')
+        : 'An alert needs a symbol',
+    run: (symbol, args, ctx) => {
+      const target = symbol ?? ctx.state.focusedSymbol
+      if (!target) return { actions: [] }
+      return {
+        actions: [],
+        alert: {
+          symbol: target,
+          condition: args.condition as AlertRule['condition'],
+          level: Number(args.level),
+          price: (args.price as AlertRule['price'] | undefined) ?? 'last',
+          once: args.repeat !== 'repeat'
+        }
+      }
+    }
+  },
+  {
+    id: 'alerts',
+    codes: ['ALERTS'],
+    takesSymbol: false,
+    summary: 'Show the alerts',
+    args: [],
+    example: 'ALERTS',
+    describe: () => 'Show the alerts',
+    // The alerts panel lives in Trade; showPanel acts on the module in front.
+    run: (_, __, ctx) => ({
+      actions: [
+        { type: 'showModule', window: ctx.window, module: 'trade' },
+        { type: 'showPanel', window: ctx.window, panel: 'alerts' }
+      ]
+    })
   }
 ]
 

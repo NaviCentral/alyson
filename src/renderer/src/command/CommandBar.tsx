@@ -134,6 +134,12 @@ export function CommandBar(): React.JSX.Element {
     })
     for (const action of outcome.actions) dispatch(action)
     if (outcome.ui) requestUi(outcome.ui)
+    if (outcome.alert) {
+      window.api.alerts
+        .add(outcome.alert)
+        .then((error) => error && setStatus({ kind: 'error', text: error, input: '' }))
+        .catch((error: Error) => setStatus({ kind: 'error', text: error.message, input: '' }))
+    }
 
     history.remember(input)
     edit('')

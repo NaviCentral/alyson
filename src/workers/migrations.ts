@@ -54,6 +54,32 @@ export const MIGRATIONS: string[] = [
     fetched_at TEXT NOT NULL,
     PRIMARY KEY (source, key)
   );
+  `,
+  // Alert rules and the log of their firings. Times are milliseconds since the epoch, as in
+  // AlertRule and AlertFiring. The log has no foreign key: it keeps the firings of rules deleted
+  // since.
+  `
+  CREATE TABLE alert_rules (
+    id TEXT PRIMARY KEY,
+    symbol TEXT NOT NULL,
+    condition TEXT NOT NULL CHECK (condition IN ('above', 'below')),
+    level REAL NOT NULL CHECK (level > 0),
+    price TEXT NOT NULL CHECK (price IN ('last', 'mid')),
+    once INTEGER NOT NULL,
+    active INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    note TEXT
+  );
+
+  CREATE TABLE alert_log (
+    id INTEGER PRIMARY KEY,
+    rule_id TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    condition TEXT NOT NULL,
+    level REAL NOT NULL,
+    price REAL NOT NULL,
+    fired_at INTEGER NOT NULL
+  );
   `
 ]
 
