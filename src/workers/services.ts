@@ -1,6 +1,14 @@
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 import type { ServiceEvent, ServiceMethods } from '../shared/services'
+import {
+  addAlertRule,
+  alertLog,
+  deleteAlertRule,
+  listAlertRules,
+  logAlert,
+  updateAlertRule
+} from './alertStore'
 import { DailyBarsService, getWatchlist } from './bars'
 import { Massive } from './massive'
 import { runCheck } from './checks'
@@ -30,5 +38,12 @@ serve<ServiceMethods>({
   recentHistory: (limit) => recentHistory(db(), limit),
   getWindowPlacement: (displayKey, windowId) => getWindowPlacement(db(), displayKey, windowId),
   saveWindowPlacement: (displayKey, windowId, placement) =>
-    saveWindowPlacement(db(), displayKey, windowId, placement)
+    saveWindowPlacement(db(), displayKey, windowId, placement),
+
+  alertRules: () => listAlertRules(db()),
+  addAlertRule: (rule) => addAlertRule(db(), rule),
+  updateAlertRule: (id, changes) => updateAlertRule(db(), id, changes),
+  deleteAlertRule: (id) => deleteAlertRule(db(), id),
+  logAlert: (firing) => logAlert(db(), firing),
+  alertLog: (limit) => alertLog(db(), limit)
 })
