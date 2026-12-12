@@ -9,7 +9,21 @@ export interface Column<Row> {
   priority: number
   // Right-aligned, with fixed-width digits.
   numeric?: boolean
+  // Columns in one group are dropped and brought back together, such as a chain's two bid columns.
+  group?: string
+  // Added to the column's header and cells.
+  className?: string
   render(row: Row): ReactNode
+}
+
+const classes = (...names: Array<string | false | undefined>): string | undefined =>
+  names.filter(Boolean).join(' ') || undefined
+
+// The column's id, with the ids of the others in its group among `columns`.
+function together<Row>(columns: Column<Row>[], column: Column<Row>): string[] {
+  return column.group
+    ? columns.filter((c) => c.group === column.group).map((c) => c.id)
+    : [column.id]
 }
 
 interface Props<Row> {
@@ -18,6 +32,7 @@ interface Props<Row> {
   rowKey(row: Row): string
   selected?: string | null
   onSelect?(key: string): void
+  rowClass?(row: Row): string | undefined
   // Shown under the header when there are no rows.
   empty?: ReactNode
   label?: string
@@ -29,6 +44,7 @@ export function DataTable<Row>({
   rowKey,
   selected,
   onSelect,
+  rowClass,
   empty,
   label
 }: Props<Row>): React.JSX.Element {
@@ -56,13 +72,21 @@ export function DataTable<Row>({
     if (!width || !table.current) return
     const visible = columns.filter((c) => !hidden.includes(c.id))
     if (table.current.offsetWidth > width + 0.5 && visible.length > 1) {
-      const drop = visible.reduce((low, c) => (c.priority <= low.priority ? c : low))
-      failedAt.current.set(drop.id, width)
-      setHidden((h) => [...h, drop.id])
+      const drop = together(
+        visible,
+        visible.reduce((low, c) => (c.priority <= low.priority ? c : low))
+      )
+      drop.forEach((id) => failedAt.current.set(id, width))
+      setHidden((h) => [...h, ...drop])
     } else {
       const back = hidden.findLast((id) => columns.some((c) => c.id === id))
-      if (back && width > (failedAt.current.get(back) ?? 0)) {
-        setHidden((h) => h.filter((id) => id !== back))
+      const column = columns.find((c) => c.id === back)
+      if (column && width > (failedAt.current.get(column.id) ?? 0)) {
+        const ids = together(
+          columns.filter((c) => hidden.includes(c.id)),
+          column
+        )
+        setHidden((h) => h.filter((id) => !ids.includes(id)))
       }
     }
   }, [width, hidden, columns, rows])
@@ -73,7 +97,7 @@ export function DataTable<Row>({
         <thead>
           <tr>
             {shown.map((c) => (
-              <th key={c.id} className={c.numeric ? 'numeric' : undefined} scope="col">
+              <th key={c.id} className={classes(c.numeric && 'numeric', c.className)} scope="col">
                 {c.header}
               </th>
             ))}
@@ -85,11 +109,11 @@ export function DataTable<Row>({
             return (
               <tr
                 key={key}
-                className={key === selected ? 'selected' : undefined}
+                className={classes(key === selected && 'selected', rowClass?.(row))}
                 onClick={onSelect && (() => onSelect(key))}
               >
                 {shown.map((c) => (
-                  <td key={c.id} className={c.numeric ? 'numeric num' : undefined}>
+                  <td key={c.id} className={classes(c.numeric && 'numeric num', c.className)}>
                     {c.render(row)}
                   </td>
                 ))}
