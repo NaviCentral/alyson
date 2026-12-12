@@ -1,4 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { AlertLogEntry, AlertRule } from '../shared/alerts'
 import type { AlysonApi, UiRequest } from '../shared/api'
 import type { BrokerStatus, MarketBatch } from '../shared/broker'
 import type { DailyBarsUpdate } from '../shared/market'
@@ -50,6 +51,23 @@ const api: AlysonApi = {
       const handler = (_: IpcRendererEvent, batch: MarketBatch): void => listener(batch)
       ipcRenderer.on('broker:market', handler)
       return () => ipcRenderer.removeListener('broker:market', handler)
+    }
+  },
+  alerts: {
+    rules: () => ipcRenderer.invoke('alerts:rules'),
+    log: (limit) => ipcRenderer.invoke('alerts:log', limit),
+    add: (rule) => ipcRenderer.invoke('alerts:add', rule),
+    update: (id, changes) => ipcRenderer.invoke('alerts:update', id, changes),
+    remove: (id) => ipcRenderer.invoke('alerts:remove', id),
+    onRules: (listener) => {
+      const handler = (_: IpcRendererEvent, rules: AlertRule[]): void => listener(rules)
+      ipcRenderer.on('alerts:rules', handler)
+      return () => ipcRenderer.removeListener('alerts:rules', handler)
+    },
+    onFired: (listener) => {
+      const handler = (_: IpcRendererEvent, entry: AlertLogEntry): void => listener(entry)
+      ipcRenderer.on('alerts:fired', handler)
+      return () => ipcRenderer.removeListener('alerts:fired', handler)
     }
   }
 }

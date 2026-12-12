@@ -4,6 +4,7 @@ import { electronApp, optimizer } from '@electron-toolkit/utils'
 import type { TitleBarMetrics } from '../shared/api'
 import { CHECK_NAMES, type CheckName, type CheckResult } from '../shared/checks'
 import type { Action } from '../shared/state'
+import { startAlerts } from './alerts'
 import { startBroker, stopBroker } from './broker'
 import { capture, captureRequested } from './capture'
 import { startMarketData } from './market'
@@ -66,6 +67,7 @@ app.whenReady().then(async () => {
   registerIpc()
   startMarketData()
   startBroker()
+  startAlerts()
   if (capturing) {
     void capture()
     return
