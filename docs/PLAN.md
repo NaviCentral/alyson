@@ -8,13 +8,13 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
 - **Branch:** `phase-2-tastytrade`
-- **Next step:** shared foundations are built and the sign-in works against the real API (see the Log). Five streams are running in parallel worktrees, each filling its own files behind the shared types in `src/shared/broker.ts`; merge them into `phase-2-tastytrade`, then check each against the real API on Kusanagi:
-  - Q: quotes and candles over DXLink; the watchlist and chart go live, with 1D and 5D intraday charts.
-  - P: accounts, balances and positions.
-  - O: option chain panel with streamed greeks.
-  - V: the overlaid-sessions chart with derived lines.
-  - A: alert engine, desktop notifications and alert log.
+- **Next step:** all five streams are merged into `phase-2-tastytrade`; the live watchlist and chart header are checked against Tastytrade's real stream on Kusanagi. The owner checks the rest by hand on Kusanagi, then on Willow, and CI must be green on both systems before the merge to `main`:
+  - 1D and 5D charts fill from the stream, and `SPY C 5D OVER` draws the last five sessions overlaid with a median line.
+  - `SPY OC` shows the option chain with bid, ask, delta and IV.
+  - The Positions panel matches Tastytrade's own figures for positions, balances and day P/L.
+  - `SPY ALERT > …` fires a desktop notification and lands in the alert log.
 
+  Tick each Phase 2 box when its check passes.
 
 ### Log
 
@@ -34,6 +34,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Phase 2 started on Kusanagi. Tastytrade's API checked: OAuth only since 2026-02-11, and the sandbox serves no usable market data. Owner decisions: market data, accounts and positions come from production through a read-only OAuth client; orders stay on the sandbox first. Our own small Tastytrade client instead of the official SDK.
 - 2026-12-11: Phase 2 foundations: broker types and window API (`src/shared/broker.ts`), a broker utility process beside the services one (both on one request protocol), the Tastytrade OAuth and REST client with no automatic retry of refused credentials, merged market data subscriptions across windows, Settings → Brokers, the title bar's account chip, and key storage on Electron's async `safeStorage` calls (the deprecation warning is gone). 108 tests.
 - 2026-12-11: Owner created the read-only OAuth client and connected on Kusanagi: the OAuth refresh and the account read work against Tastytrade's production API. Added a `--synthetic-feed` development mode and the alert hooks, then started streams Q, P, O, V and A.
+- 2026-12-11: Streams Q, P, O, V and A merged into `phase-2-tastytrade` (315 tests). First run against Tastytrade's live stream on Kusanagi: quotes arrive over DXLink. After the close the stream moves to the next day, so its previous close becomes the latest session's own close; quotes now carry the sessions their prices belong to, and one rule shows the live trade in regular hours and otherwise the latest close against the close before it. A window joining a subscription that is already running now gets the latest values at once instead of waiting for the next change.
 
 ## Decisions
 
@@ -238,4 +239,12 @@ These can only be done by the account holder.
 - ESLint 9 is deprecated, but ESLint 10 has to wait until `eslint-plugin-react` supports it (7.37.5 does not).
 - `npm audit` reports 12 findings (11 moderate, 1 high, `tar`), all in `electron-builder`'s own dependencies, which run only while building installers. None ship in the app (`npm audit --omit=dev` is clean). The `tar` fix needs `tar` 8, which `electron-builder` 26 does not accept. Recheck when `electron-builder` 27 is stable.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
+- Alerts on the last trade also see pre-market and after-hours trades, because Tastytrade's Trade event includes them. Decide whether alerts should watch regular hours only, as charts and the watchlist do.
+- Repeating alerts have no cooldown, so a choppy price can fire one several times a minute.
+- The overlay's median includes today's unfinished session, so it jumps where today's bars end. Leave today out of the median, or keep it?
+- Overlays use absolute prices and only 5D can be overlaid. A percent-change mode and longer "typical day" overlays (10 or 20 sessions) are possible.
+- Positions and balances are read every 30 seconds while shown; Tastytrade publishes no request limits.
+- Symbols with a class suffix are written `BRK.B` in the app and `BRK/B` by Tastytrade; nothing converts between them yet.
+- Open interest is not shown in the chain, because the shared Quote type has no field for it.
+- More than 100 candle series on one stream connection are left empty, with only a log line saying why.
 - Massive's daily bars have started at the overnight session's open since 2026-12-07. Check with a real key whether their open and volume now include overnight trading; if so they no longer match the regular-hours trading session defined above.
