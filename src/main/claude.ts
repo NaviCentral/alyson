@@ -11,8 +11,14 @@ export function startClaude(): void {
   ipcMain.handle(
     'claude:translate',
     (event, text: unknown): Promise<TranslateResult> | TranslateResult => {
-      if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) {
+      if (typeof text !== 'string' || !text.trim()) {
         return { ok: false, error: 'Nothing to translate' }
+      }
+      if (text.length > MAX_TEXT) {
+        return {
+          ok: false,
+          error: `That is too long for the command bar (${MAX_TEXT} characters at most)`
+        }
       }
       const id = windowIdFor(event.sender.id)
       const win = id ? getState().windows[id] : undefined
