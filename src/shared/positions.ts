@@ -1,6 +1,6 @@
-import type { Position, Quote } from '../../../shared/broker'
+import type { Position, Quote } from './broker'
 
-// The Positions panel's arithmetic, kept apart from the panel so it can be tested.
+// Position arithmetic for the Positions panel and the research conversation's portfolio tool.
 
 // The middle of the market, else the last trade, else the broker's mark from the last read.
 // The middle comes first because an option's last trade can be days old; a far out-of-the-money

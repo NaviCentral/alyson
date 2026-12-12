@@ -8,7 +8,13 @@ import { PanelHeader } from '../layout/PanelHeader'
 import { currentWindowId, dispatch, useWindow } from '../store'
 import { formatPrice, formatSigned } from './format'
 import { MarketEmpty } from './MarketEmpty'
-import { livePrice, parseOcc, positionFigures, sortPositions, type Figures } from './positions'
+import {
+  livePrice,
+  parseOcc,
+  positionFigures,
+  sortPositions,
+  type Figures
+} from '../../../shared/positions'
 import type { EmptyMessage } from './useDailyBars'
 import './market.css'
 import './PositionsPanel.css'
