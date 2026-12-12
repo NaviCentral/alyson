@@ -6,9 +6,18 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 1 (Shell), in progress. All five streams are merged into `phase-1-shell`; everything passes on Willow, including captures of every theme and view.
+- **Current phase:** 1 (Shell), in progress. All five streams are merged into `phase-1-shell`. CI is green on both systems, installed-app self-test included. The owner's first hands-on look on Willow was good.
 - **Branch:** `phase-1-shell`
-- **Next step:** CI on both systems, then the owner's hands-on checks: the Massive key and real charts on Willow; detach, restore, full screen and the Windows title bar on Kusanagi; keyboard behaviour of the command bar on both. Then merge Phase 1 to `main`.
+- **Next step:** the owner's checks on Kusanagi. Set up with `git fetch`, `git checkout phase-1-shell`, `fnm use`, `npm ci`, then `npm run dev`. The Massive key is stored per machine, so paste it again in Settings → Data.
+  - Windows caption buttons blend into the title bar in dark and light themes, and in a Windows contrast theme.
+  - The window drags by its title bar.
+  - Detaching Study opens it on the second screen. After quit and relaunch, both windows return to their screens.
+  - Closing the Study window docks it back. Closing the main window quits the app.
+  - Full screen works from the button and from F11.
+  - Command bar keys work: type anywhere, Tab or → to accept, ↑ and ↓ for history, Esc twice, Ctrl+` to hide and show.
+  - The chart and watchlist fill from Massive. The first load takes about two minutes at 5 requests a minute.
+
+  When these pass, tick the three open Phase 1 boxes and merge `phase-1-shell` to `main`. Then brief the owner on Phase 2.
 
 ### Log
 
@@ -23,6 +32,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Phase 1 started. Owner approved the Bloomberg-like command style and asked for an always-visible settings button. Screens: Willow has one (MacBook Pro built-in display); Kusanagi has two, so detach and restore are tested there.
 - 2026-12-11: Owner chose the Glass cockpit direction, with the command bar at the bottom. Command grammar and parser written and tested; layout model, chart spec, app state and actions defined.
 - 2026-12-11: Shared foundations finished (state store and messaging, database layer, app skeleton, off-screen capture mode). Five streams built in parallel by agents in separate worktrees and merged: A windows and modules, B layout and reflow (own renderer, not dockview), C command bar, D Massive data, key storage, chart and watchlist, E four themes with validated chart colours. 96 tests. Nothing has yet run against Massive with a real key.
+- 2026-12-11: CI green on both systems for the integrated Phase 1 (the installed app passes the SQLite and Claude runtime checks on each). Owner's first hands-on look on Willow was good. Work moves to Kusanagi for the two-screen and Windows checks.
 
 ## Decisions
 
@@ -137,8 +147,17 @@ Each phase ends with something that runs on both macOS and Windows 11.
 - [x] Theme tokens and the four built-in themes, plus follow-the-OS option; each theme includes an ordered series palette for overlays
 - [x] Command grammar, parser and registry
 - [ ] Command bar (show or hide, history, completion) (built; keyboard behaviour needs the owner's check on both machines)
-- [ ] Chart spec and renderer on Massive daily data (built and checked with synthetic data; needs the owner's Massive key on Willow)
+- [ ] Chart spec and renderer on Massive daily data (built and checked with synthetic data; needs a real Massive key on either machine)
 - [x] SQLite schema and migrations
+
+Gaps found in Phase 1 that do not block the merge:
+
+- Panels cannot be moved between modules or closed.
+- "Open settings" buttons open the dialog at its first section. The chart and watchlist buttons should open the Data section.
+- Market holidays and early closes are missing from the title-bar market clock and from the fetch schedule. On a holiday, each symbol spends one request that returns nothing.
+- The watchlist fetches one symbol per request. Massive's grouped daily endpoint returns every stock for a day in one request.
+- A window loads command history once, when it opens. Commands run in another window appear only after it reopens.
+- Capture mode cannot replay mouse input, so dragging is checked by hand.
 
 ### Phase 2: Tastytrade and live data
 
