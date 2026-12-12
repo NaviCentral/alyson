@@ -6,11 +6,10 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
-- **Branch:** `phase-2-tastytrade`
-- **Next step:** the owner's checks on Kusanagi passed for the 1D and 5D charts, `SPY C 5D OVER`, `SPY OC`, the Positions panel and alerts. Still to do before the merge to `main`:
-  - On Kusanagi, after a restart, SPY shows 705.70 tagged AH, +0.06% from Friday's 705.29 close, and hovering the price says it was reported after hours.
-  - The same checks on Willow, and CI green on both systems.
+- **Current phase:** 3 (Natural language and macros), not started. Phases 1 and 2 are complete and merged to `main`.
+- **Branch:** `main`. Phase 3 work goes on `phase-3-language`, created when it starts.
+- **Next step:** brief the owner on Phase 3. Two Phase 2 checks are still open and do not block it; fix anything they find on `main` or the Phase 3 branch:
+  - On Willow, the owner's Phase 2 checks: charts, `SPY C 5D OVER`, `SPY OC`, positions, an alert firing, and the session tags. Tastytrade credentials are per machine, so connect again in Settings → Brokers.
   - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now. Start the app with `ALYSON_FEED_LOG` set (CLAUDE.md, Commands) to see the flags and times the stream sends.
 
 ### Log
@@ -35,6 +34,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner's checks on Kusanagi passed for charts, the session overlay, the option chain and positions. Alerts did not fire: a rule set while the price was already past its level waited for a crossing, and after the close no trade came to make one. A rule now fires as soon as the price is at or past its level, checked against the quote already held when the rule is set; checked end to end in the built app with the synthetic feed. Owner decision: alerts watch every session, after hours and overnight included, because US trading now runs 23/5.
 - 2026-12-11: Owner decision: the watchlist and chart header show the latest trade from any session with a tag for its session. The stream now also subscribes to TradeETH, quotes carry the time of their last trade, and the change is measured from the last regular close before that trade. The title bar names the session trading now. Checked in a capture with synthetic after-hours trades; still to be seen on Tastytrade's stream on a weekday.
 - 2026-12-11: Owner's alert check passed on Kusanagi: "SPY above 704" fired at once. The AH tag did not show. Added the trade's time to the hover text over a streamed price, and `ALYSON_FEED_LOG` to write the stream's raw trade and summary events to a file. The log showed that TradeETH sent nothing, and that Trade carried the after-hours trades with `extendedTradingHours` set but times inside regular hours (15:52:11 for SPY and six other stocks, 15:59:59 for three more). Quotes now keep that flag, a flagged trade timed in regular hours or between sessions counts as after hours, and its change is measured from that day's close. Tastytrade's own platform showed the same: SPY last 705.70, +0.41 (+0.06%) from Friday's close, with Monday's volume already started.
+- 2026-12-11: Owner's check passed on Kusanagi: SPY shows 705.70 tagged AH, +0.06%. Owner decided to merge before the Willow checks, which stay open with the weekday session check. Phase 2 complete and merged to `main`.
 
 ## Decisions
 
