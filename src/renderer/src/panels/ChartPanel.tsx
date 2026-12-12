@@ -436,12 +436,18 @@ const STYLES: { style: ChartStyle; title: string; path: string }[] = [
 
 const OVERLAY_ICON = 'M2.5 7.5l4-3 4 2.5 7-4M2.5 12l4-3 4 2.5 7-4M2.5 16.5l4-3 4 2.5 7-4'
 
-export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element {
-  const spec = panel.chart ?? DEFAULT_CHART
-  const focused = useWindow().focusedSymbol
-  const symbol = spec.symbol ?? focused
+// What a chart of `symbol` drawn to `spec` shows, or the message shown while it has no bars.
+interface Chart {
+  data: ChartData | null
+  hasData: boolean
+  overlaid: boolean
+  status: string | null
+  statusKind: string
+  empty: EmptyMessage | null | undefined
+}
+
+function useChart(spec: ChartSpec, symbol: string | null): Chart {
   const plan = intradayRange(spec)
-  const overlaid = plan !== null && spec.grouping === 'session'
 
   const daily = useDailyBars(
     symbol && !plan ? [symbol] : [],
@@ -477,18 +483,6 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
     return daily ? dailyData(daily, spec, symbol) : null
   }, [symbol, plan, candles, daily, spec, now])
 
-  const [hover] = useState(() => signal<number | null>(null))
-  const root = useRef<HTMLDivElement>(null)
-  const width = useFold(root, overlaid)
-
-  const change = (c: ChartChange): void =>
-    dispatch({
-      type: 'updateChart',
-      key: layoutKey,
-      panelId: panel.id,
-      chart: chartChange(c, spec)
-    })
-
   const hasData = data !== null && (data.kind === 'overlay' ? data.sessions : data.bars).length > 0
   const status = plan
     ? stream && stream.state !== 'connected'
@@ -500,8 +494,6 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
       ? 'error'
       : ''
     : (daily?.status.state ?? '')
-  // A status chip takes the session dates' or legend's room.
-  const fold = width + (status && hasData ? 1 : 0)
   const empty = !symbol
     ? emptyMessage(null, undefined)
     : hasData
@@ -509,6 +501,64 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
       : plan
         ? intradayEmpty(symbol, stream, candles.complete)
         : daily && emptyMessage(symbol, daily.status)
+  return {
+    data,
+    hasData,
+    overlaid: plan !== null && spec.grouping === 'session',
+    status,
+    statusKind,
+    empty
+  }
+}
+
+function ChartArea({ chart: { data, hasData, empty } }: { chart: Chart }): React.JSX.Element {
+  const [hover] = useState(() => signal<number | null>(null))
+  return (
+    <div className="chart-body">
+      <ChartCanvas data={data} onHover={hover.set} />
+      {data &&
+        hasData &&
+        (data.kind === 'overlay' ? (
+          <OverlayReadout data={data} hover={hover} />
+        ) : (
+          <TimelineReadout data={data} hover={hover} />
+        ))}
+      {empty && <MarketEmpty message={empty} />}
+    </div>
+  )
+}
+
+// The chart without its header, for a preview such as the chart builder's.
+export function ChartBody({
+  spec,
+  symbol
+}: {
+  spec: ChartSpec
+  symbol: string | null
+}): React.JSX.Element {
+  return <ChartArea chart={useChart(spec, symbol)} />
+}
+
+export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element {
+  const spec = panel.chart ?? DEFAULT_CHART
+  const focused = useWindow().focusedSymbol
+  const symbol = spec.symbol ?? focused
+  const chart = useChart(spec, symbol)
+  const { data, hasData, overlaid, status, statusKind } = chart
+
+  const root = useRef<HTMLDivElement>(null)
+  const width = useFold(root, overlaid)
+
+  const change = (c: ChartChange): void =>
+    dispatch({
+      type: 'updateChart',
+      key: layoutKey,
+      panelId: panel.id,
+      chart: chartChange(c, spec)
+    })
+
+  // A status chip takes the session dates' or legend's room.
+  const fold = width + (status && hasData ? 1 : 0)
 
   return (
     <div className="chart-panel" ref={root}>
@@ -584,17 +634,7 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
           </nav>
         </div>
       </PanelHeader>
-      <div className="chart-body">
-        <ChartCanvas data={data} onHover={hover.set} />
-        {data &&
-          hasData &&
-          (data.kind === 'overlay' ? (
-            <OverlayReadout data={data} hover={hover} />
-          ) : (
-            <TimelineReadout data={data} hover={hover} />
-          ))}
-        {empty && <MarketEmpty message={empty} />}
-      </div>
+      <ChartArea chart={chart} />
     </div>
   )
 }

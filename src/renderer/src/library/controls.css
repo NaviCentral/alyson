@@ -1,0 +1,222 @@
+/* Form controls shared by the Library and the chart builder, matching the alerts form. Sizes are
+   in rem and em so they follow the text-size preset. */
+
+.lib-input {
+  min-width: 0;
+  padding: 0.42em 0.65em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-0);
+  color: var(--text-1);
+  font: 0.95rem/1.3 var(--font-ui);
+}
+
+.lib-input:focus {
+  outline: none;
+  border-color: var(--accent-solid);
+}
+
+.lib-input[aria-invalid='true'] {
+  border-color: var(--critical);
+}
+
+.lib-input::placeholder {
+  color: var(--text-3);
+}
+
+/* Names and commands are typed in upper case in the command bar, and shown as typed. */
+.lib-input.code {
+  font-family: var(--font-num);
+  letter-spacing: 0.01em;
+}
+
+textarea.lib-input {
+  resize: vertical;
+  line-height: 1.55;
+}
+
+select.lib-input {
+  padding-right: 0.4em;
+}
+
+select.lib-input option {
+  background: var(--surface-1);
+  color: var(--text-1);
+}
+
+.lib-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text-3);
+  font: 600 0.72rem/1 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.lib-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 0.15rem;
+  gap: 0.15rem;
+  border-radius: calc(var(--radius-sm) + 0.15rem);
+  background: var(--surface-0);
+  border: 1px solid var(--border);
+}
+
+.lib-seg button {
+  padding: 0.36em 0.7em;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font: 500 0.88rem/1.1 var(--font-ui);
+  transition:
+    background-color var(--motion) ease,
+    color var(--motion) ease;
+}
+
+.lib-seg button:hover:not(:disabled) {
+  color: var(--text-1);
+}
+
+.lib-seg button:disabled {
+  color: var(--text-3);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.lib-seg button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--shadow-pop);
+  opacity: 1;
+}
+
+.lib-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.42em 0.9em;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-1);
+  font: 500 0.92rem/1.2 var(--font-ui);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion) ease,
+    border-color var(--motion) ease,
+    color var(--motion) ease;
+}
+
+.lib-button:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.lib-button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lib-button.primary:hover:not(:disabled) {
+  background: var(--accent);
+  box-shadow: var(--shadow-pop);
+}
+
+.lib-button.quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-2);
+}
+
+.lib-button.quiet:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text-1);
+}
+
+.lib-button.danger {
+  color: var(--critical);
+}
+
+.lib-button.quiet.danger:hover:not(:disabled) {
+  color: var(--critical);
+}
+
+.lib-button:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-3);
+  cursor: default;
+}
+
+.lib-button svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lib-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-3);
+  transition: color var(--motion) ease;
+}
+
+.lib-icon-button:hover:not(:disabled) {
+  color: var(--critical);
+  background: var(--surface-2);
+}
+
+.lib-icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.lib-icon-button svg {
+  width: 1.05rem;
+  height: 1.05rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.lib-hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.lib-hint.error {
+  color: var(--critical);
+}
+
+.lib-hint.done {
+  color: var(--text-2);
+}
+
+.lib-hint kbd,
+.lib-kbd {
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 0.86em/1 var(--font-num);
+  white-space: nowrap;
+}
