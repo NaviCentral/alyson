@@ -62,7 +62,8 @@ export interface Position {
   quantity: number
   multiplier: number
   averageOpenPrice: number
-  // The previous session's close: the base for the day's profit and loss.
+  // The base for the day's profit and loss: the previous close for what was held overnight,
+  // the opening price for what was opened today.
   closePrice: number | null
   // The broker's mark when the positions were read.
   mark: number | null
