@@ -8,14 +8,13 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
 - **Branch:** `phase-2-tastytrade`
-- **Next step:** shared foundations are built (see the Log). The Tastytrade sign-in is untested against the real API until the owner's read-only client exists. Then five streams in parallel worktrees, each filling its own files behind the shared types in `src/shared/broker.ts`:
+- **Next step:** shared foundations are built and the sign-in works against the real API (see the Log). Five streams are running in parallel worktrees, each filling its own files behind the shared types in `src/shared/broker.ts`; merge them into `phase-2-tastytrade`, then check each against the real API on Kusanagi:
   - Q: quotes and candles over DXLink; the watchlist and chart go live, with 1D and 5D intraday charts.
   - P: accounts, balances and positions.
   - O: option chain panel with streamed greeks.
   - V: the overlaid-sessions chart with derived lines.
   - A: alert engine, desktop notifications and alert log.
 
-  Owner: create the read-only production OAuth client (see Owner tasks), so the connection can be checked against the real API.
 
 ### Log
 
@@ -34,6 +33,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner's checks passed on Kusanagi (two 4K screens at 150%, 2560 x 1440 each in app units): caption buttons blend in with dark, light and a Windows contrast theme; the window drags by its title bar; Study detaches to the second screen and both windows return to their screens after a relaunch; closing Study docks it back and closing the main window quits; full screen from the button and F11; command bar keys; chart and watchlist filled from Massive with a real key. `npm run check` passes on Kusanagi. Phase 1 complete and merged to `main`.
 - 2026-12-11: Phase 2 started on Kusanagi. Tastytrade's API checked: OAuth only since 2026-02-11, and the sandbox serves no usable market data. Owner decisions: market data, accounts and positions come from production through a read-only OAuth client; orders stay on the sandbox first. Our own small Tastytrade client instead of the official SDK.
 - 2026-12-11: Phase 2 foundations: broker types and window API (`src/shared/broker.ts`), a broker utility process beside the services one (both on one request protocol), the Tastytrade OAuth and REST client with no automatic retry of refused credentials, merged market data subscriptions across windows, Settings → Brokers, the title bar's account chip, and key storage on Electron's async `safeStorage` calls (the deprecation warning is gone). 108 tests.
+- 2026-12-11: Owner created the read-only OAuth client and connected on Kusanagi: the OAuth refresh and the account read work against Tastytrade's production API. Added a `--synthetic-feed` development mode and the alert hooks, then started streams Q, P, O, V and A.
 
 ## Decisions
 
@@ -172,7 +172,7 @@ Gaps found in Phase 1 that do not block the merge:
 
 ### Phase 2: Tastytrade and live data
 
-- [ ] Tastytrade login through the read-only production client, with the client secret and refresh token in the keychain
+- [x] Tastytrade login through the read-only production client, with the client secret and refresh token in the keychain
 - [ ] Streaming quotes and intraday bars
 - [ ] Option chains and greeks
 - [ ] Accounts and positions
@@ -226,7 +226,7 @@ Gaps found in Phase 1 that do not block the merge:
 These can only be done by the account holder.
 
 - [ ] Schwab: apply for a developer app
-- [ ] Tastytrade: turn on 2FA, create a production OAuth client with only the `read` scope, and create a grant for it. The client secret and refresh token are pasted into Alyson's settings on each machine, never into chat or the repo. Needed for phase 2.
+- [x] Tastytrade: turn on 2FA, create a production OAuth client with only the `read` scope, and create a grant for it. The client secret and refresh token are pasted into Alyson's settings on each machine, never into chat or the repo. Needed for phase 2.
 - [ ] Tastytrade: create a sandbox account and its own OAuth client (before phase 4)
 - [ ] Alpaca: open a paper account and generate keys
 - [ ] Webull: submit the API application
