@@ -131,6 +131,12 @@ export function startBroker(): void {
   })
   ipcMain.on('broker:subscribe', (event, input: unknown) => subscribeWindow(event.sender, input))
   ipcMain.handle('broker:candles', (_, key: unknown) => broker.call('candles', String(key)))
+  ipcMain.handle('broker:latest', (_, keys: unknown) =>
+    broker.call(
+      'latest',
+      Array.isArray(keys) ? keys.filter((k) => typeof k === 'string').slice(0, 5000) : []
+    )
+  )
 
   // Start signing in at launch rather than when a window first asks.
   void broker.call('status').catch(console.error)

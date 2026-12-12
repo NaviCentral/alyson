@@ -46,6 +46,7 @@ const api: AlysonApi = {
     chain: (symbol) => ipcRenderer.invoke('broker:chain', symbol),
     subscribe: (subscriptions) => ipcRenderer.send('broker:subscribe', subscriptions),
     candles: (key) => ipcRenderer.invoke('broker:candles', key),
+    latest: (keys) => ipcRenderer.invoke('broker:latest', keys),
     onMarket: (listener) => {
       const handler = (_: IpcRendererEvent, batch: MarketBatch): void => listener(batch)
       ipcRenderer.on('broker:market', handler)

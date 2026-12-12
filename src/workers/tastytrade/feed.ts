@@ -171,6 +171,7 @@ export class TastytradeFeed implements MarketFeed {
   private readonly streams = new Map<string, CandleStream>()
   private readonly candleKeys = new Map<string, CandleKey>()
   private readonly quotes = new Map<string, Quote>()
+  private readonly greeks = new Map<string, Greeks>()
 
   private pendingQuotes = new Map<string, Quote>()
   private pendingGreeks = new Map<string, Greeks>()
@@ -213,6 +214,18 @@ export class TastytradeFeed implements MarketFeed {
     this.plan(subscriptions)
     if (this.conn?.channelOpen) this.sendSubscriptions(this.conn, false)
     this.scheduleBatch()
+  }
+
+  latest(keys: readonly string[]): MarketBatch {
+    const batch: MarketBatch = { quotes: [], greeks: [], candles: [] }
+    for (const key of keys) {
+      const [kind, symbol] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)]
+      const quote = kind === 'quote' ? this.quotes.get(symbol) : undefined
+      const greeks = kind === 'greeks' ? this.greeks.get(symbol) : undefined
+      if (quote) batch.quotes.push(quote)
+      if (greeks) batch.greeks.push(greeks)
+    }
+    return batch
   }
 
   candles(key: string): CandleUpdate | null {
@@ -295,6 +308,9 @@ export class TastytradeFeed implements MarketFeed {
     }
     for (const symbol of this.quotes.keys()) {
       if (!wanted.has(entryKey('Quote', symbol))) this.quotes.delete(symbol)
+    }
+    for (const symbol of this.greeks.keys()) {
+      if (!wanted.has(entryKey('Greeks', symbol))) this.greeks.delete(symbol)
     }
     this.wanted = wanted
   }
@@ -533,7 +549,9 @@ export class TastytradeFeed implements MarketFeed {
         this.receiveCandle(symbol, event)
       } else if (typeof type === 'string' && this.wanted.has(entryKey(type, symbol))) {
         if (type === 'Greeks') {
-          this.pendingGreeks.set(symbol, toGreeks(event, now))
+          const greeks = toGreeks(event, now)
+          this.greeks.set(symbol, greeks)
+          this.pendingGreeks.set(symbol, greeks)
           continue
         }
         const quote = mergeQuote(this.quotes.get(symbol), event, now)

@@ -187,6 +187,9 @@ export interface BrokerApi {
   subscribe(subscriptions: Subscription[]): void
   // What is held for a candle subscription already running, for a panel that joins it.
   candles(key: string): Promise<CandleUpdate | null>
+  // The latest quotes and greeks held for these subscription keys, for a window that joins
+  // subscriptions already running: after hours a symbol may not change again for hours.
+  latest(keys: string[]): Promise<MarketBatch>
   onMarket(listener: (batch: MarketBatch) => void): () => void
 }
 
@@ -204,6 +207,7 @@ export interface BrokerMethods {
   // Every window's subscriptions together, replacing the last set.
   setSubscriptions(subscriptions: Subscription[]): void
   candles(key: string): CandleUpdate | null
+  latest(keys: string[]): MarketBatch
   // Every active alert rule, replacing the last set. The main process subscribes their symbols.
   setAlertRules(rules: AlertRule[]): void
 }

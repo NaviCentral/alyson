@@ -72,5 +72,6 @@ serve<BrokerMethods>({
     synthetic ? syntheticChain(symbol) : session.run((client) => readChain(client, symbol)),
   setSubscriptions: (subscriptions) => feed.setSubscriptions(subscriptions),
   candles: (key) => feed.candles(key),
+  latest: (keys) => feed.latest(keys),
   setAlertRules: (rules) => alerts.setRules(rules)
 })

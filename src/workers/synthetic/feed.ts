@@ -147,6 +147,22 @@ export class SyntheticFeed implements MarketFeed {
     return series ? { key, bars: series.bars, snapshot: true, complete: true } : null
   }
 
+  latest(keys: readonly string[]): MarketBatch {
+    const now = this.now()
+    return {
+      quotes: keys.flatMap((key) => {
+        const quote = key.startsWith('quote:') && this.quotes.get(key.slice(6))
+        return quote ? [quote] : []
+      }),
+      greeks: keys.flatMap((key) =>
+        key.startsWith('greeks:') && this.greeks.has(key.slice(7))
+          ? [this.makeGreeks(key.slice(7), now)]
+          : []
+      ),
+      candles: []
+    }
+  }
+
   sessionChanged(): void {
     // Always connected.
   }

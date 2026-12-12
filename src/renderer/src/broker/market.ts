@@ -69,6 +69,37 @@ function receive(): void {
   })
 }
 
+// Keys to ask the broker process for what it already holds: a subscription another window runs,
+// or one this window ran before it reloaded, may not change again for hours after the close.
+const unseen = new Set<string>()
+let latestQueued = false
+function fetchLatest(key: string): void {
+  unseen.add(key)
+  if (latestQueued) return
+  latestQueued = true
+  queueMicrotask(() => {
+    latestQueued = false
+    const keys = [...unseen]
+    unseen.clear()
+    window.api.broker
+      .latest(keys)
+      .then((batch) => {
+        // Anything streamed in the meantime is newer and stays.
+        for (const quote of batch.quotes) {
+          if ((quotes.get(quote.symbol)?.time ?? -1) >= quote.time) continue
+          quotes.set(quote.symbol, quote)
+          notify(`quote:${quote.symbol}`)
+        }
+        for (const g of batch.greeks) {
+          if ((greeks.get(g.symbol)?.time ?? -1) >= g.time) continue
+          greeks.set(g.symbol, g)
+          notify(`greeks:${g.symbol}`)
+        }
+      })
+      .catch(() => {})
+  })
+}
+
 function retain(subscription: Subscription): void {
   receive()
   const key = subscriptionKey(subscription)
@@ -79,6 +110,7 @@ function retain(subscription: Subscription): void {
   }
   held.set(key, { subscription, count: 1 })
   send()
+  if (subscription.kind !== 'candles') fetchLatest(key)
   if (subscription.kind === 'candles') {
     candles.set(key, { byTime: new Map(), sorted: null, complete: false })
     // Another window may already run this subscription; take what it holds so far. Bars that

@@ -333,6 +333,18 @@ describe('Tastytrade feed: data', () => {
     })
   })
 
+  it('hands over the latest quote it holds, for a window joining a running subscription', async () => {
+    const t = setup()
+    const socket = await t.start([quote('AAPL')])
+    socket.data(['Trade', ['Trade', 'AAPL', 199.51, 50, 9_000_000, 20798]])
+    const latest = t.feed.latest(['quote:AAPL', 'quote:MSFT', 'greeks:AAPL'])
+    expect(latest.quotes.map((q) => [q.symbol, q.last])).toEqual([['AAPL', 199.51]])
+    expect(latest.greeks).toEqual([])
+    // Dropped with its subscription, so a later window never gets a stale price.
+    t.feed.setSubscriptions([])
+    expect(t.feed.latest(['quote:AAPL']).quotes).toEqual([])
+  })
+
   it('sends batches at most four times a second', async () => {
     const t = setup()
     const socket = await t.start([quote('AAPL')])

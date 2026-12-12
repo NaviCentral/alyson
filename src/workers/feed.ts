@@ -8,6 +8,8 @@ export interface MarketFeed {
   setSubscriptions(subscriptions: Subscription[]): void
   // Everything held for a candle subscription, or null if it is not running.
   candles(key: string): CandleUpdate | null
+  // The latest quotes and greeks held for these subscription keys ('quote:SPY', 'greeks:…').
+  latest(keys: readonly string[]): MarketBatch
   // The session signed in or out; the feed connects or disconnects to match.
   sessionChanged(): void
 }
@@ -29,6 +31,9 @@ export class IdleFeed implements MarketFeed {
   }
   candles(): CandleUpdate | null {
     return null
+  }
+  latest(): MarketBatch {
+    return { quotes: [], greeks: [], candles: [] }
   }
   sessionChanged(): void {
     // Nothing to connect.
