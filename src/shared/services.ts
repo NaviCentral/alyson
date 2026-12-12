@@ -27,14 +27,3 @@ export interface ServiceMethods {
 
 // Sent by the services worker without a request, such as a background fetch finishing.
 export type ServiceEvent = { event: 'dailyBars'; update: DailyBarsUpdate }
-
-export type ServiceMethod = keyof ServiceMethods
-
-export interface ServiceRequest<M extends ServiceMethod = ServiceMethod> {
-  id: number
-  method: M
-  params: Parameters<ServiceMethods[M]>
-}
-
-export type ServiceResponse =
-  { id: number; ok: true; value: unknown } | { id: number; ok: false; error: string }

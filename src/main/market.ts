@@ -8,17 +8,22 @@ const SYMBOL = /^[A-Z][A-Z0-9.-]{0,9}$/
 const KEY = /^[A-Za-z0-9_-]{16,128}$/
 const MAX_LOOKBACK = 1000
 
-const sendKey = (): Promise<void> => call('setMassiveKey', readSecret('massive'))
+const sendKey = async (): Promise<void> => call('setMassiveKey', await readSecret('massive'))
+
+const keyStatus = async (error?: string): Promise<MassiveKeyStatus> => ({
+  set: (await readSecret('massive')) !== null,
+  ...(error && { error })
+})
 
 async function setKey(key: unknown): Promise<MassiveKeyStatus> {
   const value = typeof key === 'string' ? key.trim() : null
   if (key !== null && !(value && KEY.test(value))) {
-    return { set: readSecret('massive') !== null, error: 'That does not look like a Massive key' }
+    return keyStatus('That does not look like a Massive key')
   }
   try {
-    writeSecret('massive', value)
+    await writeSecret('massive', value)
   } catch (error) {
-    return { set: readSecret('massive') !== null, error: (error as Error).message }
+    return keyStatus((error as Error).message)
   }
   await sendKey()
   return { set: value !== null }
@@ -50,8 +55,6 @@ export function startMarketData(): void {
     }
   )
   ipcMain.handle('market:watchlist', () => call('getWatchlist'))
-  ipcMain.handle('market:keyStatus', (): MassiveKeyStatus => ({
-    set: readSecret('massive') !== null
-  }))
+  ipcMain.handle('market:keyStatus', () => keyStatus())
   ipcMain.handle('market:setKey', (_, key: unknown) => setKey(key))
 }

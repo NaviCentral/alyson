@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { writeFileSync } from 'node:fs'
 import type { UiRequest } from '../shared/api'
 import type { Action } from '../shared/state'
+import { stopBroker } from './broker'
 import { stopServices } from './services'
 import { dispatch, loadStore, subscribe } from './store'
 import { broadcast, openWindow } from './windows'
@@ -32,5 +33,6 @@ export async function capture(): Promise<void> {
   const image = await window.webContents.capturePage()
   writeFileSync(option('capture')!, image.toPNG())
   stopServices()
+  stopBroker()
   app.exit(0)
 }

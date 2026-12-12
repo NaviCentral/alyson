@@ -209,6 +209,25 @@
   text-overflow: ellipsis;
 }
 
+.account:not([data-state='off']) {
+  color: var(--text-2);
+}
+
+.account[data-state='connected']::before {
+  border-color: var(--good);
+  background: var(--good);
+}
+
+.account[data-state='connecting']::before,
+.account[data-state='retrying']::before {
+  border-color: var(--warning);
+}
+
+.account[data-state='rejected']::before {
+  border-color: var(--critical);
+  background: var(--critical);
+}
+
 .icon-buttons {
   display: flex;
   gap: 0.43rem;

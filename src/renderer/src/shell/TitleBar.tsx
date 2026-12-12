@@ -2,6 +2,7 @@ import './shell.css'
 
 import { useEffect, useRef } from 'react'
 import { MODULES, type WindowState } from '../../../shared/state'
+import { describeLink, useBrokerStatus } from '../broker/status'
 import { MODULE_LABELS } from '../settings/labels'
 import { SettingsDialog } from '../settings/SettingsDialog'
 import { currentWindowId, dispatch, useWindow } from '../store'
@@ -168,6 +169,35 @@ function WindowButtons({ win }: { win: WindowState }): React.JSX.Element {
   )
 }
 
+// The broker connection at a glance; a click opens settings to connect or sign in again.
+function AccountChip(): React.JSX.Element {
+  const status = useBrokerStatus()
+  const session = status?.session ?? { state: 'off' as const }
+  const accounts = status?.accounts ?? []
+  const label =
+    session.state === 'connected'
+      ? accounts.length === 1
+        ? `${accounts[0].name} ••${accounts[0].suffix}`
+        : `Tastytrade · ${accounts.length} accounts`
+      : session.state === 'connecting'
+        ? 'Connecting to Tastytrade'
+        : session.state === 'retrying'
+          ? 'Tastytrade: reconnecting'
+          : session.state === 'rejected'
+            ? 'Tastytrade: sign in again'
+            : 'No broker connected'
+  return (
+    <button
+      className="account"
+      data-state={session.state}
+      title={session.state === 'off' ? 'Connect a broker in Settings' : describeLink(session)}
+      onClick={() => requestUi('settings')}
+    >
+      <span className="account-label">{label}</span>
+    </button>
+  )
+}
+
 export function TitleBar(): React.JSX.Element {
   const win = useWindow()
   const header = useRef<HTMLElement>(null)
@@ -189,9 +219,7 @@ export function TitleBar(): React.JSX.Element {
         <ViewToggle win={win} />
         <div className="titlebar-spacer" />
         <MarketStatus />
-        <div className="account" title="Broker accounts arrive in phase 2">
-          <span className="account-label">No broker connected</span>
-        </div>
+        <AccountChip />
         <WindowButtons win={win} />
       </header>
       <SettingsDialog />

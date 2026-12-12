@@ -8,7 +8,7 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
 - **Branch:** `phase-2-tastytrade`
-- **Next step:** shared foundations, built in order: broker types and IPC, a broker utility process beside the services one, the Tastytrade OAuth and REST client, Settings → Brokers, and key storage on the async `safeStorage` calls. Then five streams in parallel worktrees:
+- **Next step:** shared foundations are built (see the Log). The Tastytrade sign-in is untested against the real API until the owner's read-only client exists. Then five streams in parallel worktrees, each filling its own files behind the shared types in `src/shared/broker.ts`:
   - Q: quotes and candles over DXLink; the watchlist and chart go live, with 1D and 5D intraday charts.
   - P: accounts, balances and positions.
   - O: option chain panel with streamed greeks.
@@ -33,6 +33,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: CI green on both systems for the integrated Phase 1 (the installed app passes the SQLite and Claude runtime checks on each). Owner's first hands-on look on Willow was good. Work moves to Kusanagi for the two-screen and Windows checks.
 - 2026-12-11: Owner's checks passed on Kusanagi (two 4K screens at 150%, 2560 x 1440 each in app units): caption buttons blend in with dark, light and a Windows contrast theme; the window drags by its title bar; Study detaches to the second screen and both windows return to their screens after a relaunch; closing Study docks it back and closing the main window quits; full screen from the button and F11; command bar keys; chart and watchlist filled from Massive with a real key. `npm run check` passes on Kusanagi. Phase 1 complete and merged to `main`.
 - 2026-12-11: Phase 2 started on Kusanagi. Tastytrade's API checked: OAuth only since 2026-02-11, and the sandbox serves no usable market data. Owner decisions: market data, accounts and positions come from production through a read-only OAuth client; orders stay on the sandbox first. Our own small Tastytrade client instead of the official SDK.
+- 2026-12-11: Phase 2 foundations: broker types and window API (`src/shared/broker.ts`), a broker utility process beside the services one (both on one request protocol), the Tastytrade OAuth and REST client with no automatic retry of refused credentials, merged market data subscriptions across windows, Settings → Brokers, the title bar's account chip, and key storage on Electron's async `safeStorage` calls (the deprecation warning is gone). 108 tests.
 
 ## Decisions
 
@@ -168,7 +169,6 @@ Gaps found in Phase 1 that do not block the merge:
 - The watchlist fetches one symbol per request. Massive's grouped daily endpoint returns every stock for a day in one request.
 - A window loads command history once, when it opens. Commands run in another window appear only after it reopens.
 - Capture mode cannot replay mouse input, so dragging is checked by hand.
-- The Massive key is read and written with Electron's synchronous `safeStorage` calls, which Electron 45 deprecates. Move to the async calls when Phase 2 adds Tastytrade tokens to the same store; the async calls read values the old ones wrote.
 
 ### Phase 2: Tastytrade and live data
 

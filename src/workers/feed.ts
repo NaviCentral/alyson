@@ -1,0 +1,34 @@
+import type { CandleUpdate, LinkState, MarketBatch, Subscription } from '../shared/broker'
+
+// A broker's streaming market data, behind one interface for every broker.
+export interface MarketFeed {
+  readonly state: LinkState
+  // Every window's subscriptions together. The feed subscribes to what is new, drops what is
+  // gone, and keeps the rest without asking for it again.
+  setSubscriptions(subscriptions: Subscription[]): void
+  // Everything held for a candle subscription, or null if it is not running.
+  candles(key: string): CandleUpdate | null
+  // The session signed in or out; the feed connects or disconnects to match.
+  sessionChanged(): void
+}
+
+export interface FeedEvents {
+  // At most a few times a second, with what changed since the last batch.
+  batch(batch: MarketBatch): void
+  // The feed's state changed.
+  state(): void
+}
+
+// Holds subscriptions without streaming anything, until a broker's feed replaces it.
+export class IdleFeed implements MarketFeed {
+  readonly state: LinkState = { state: 'off' }
+  setSubscriptions(): void {
+    // Nothing streams, so there is nothing to subscribe to.
+  }
+  candles(): CandleUpdate | null {
+    return null
+  }
+  sessionChanged(): void {
+    // Nothing to connect.
+  }
+}

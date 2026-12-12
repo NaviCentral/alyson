@@ -1,4 +1,5 @@
 import { TEXT_SCALE } from '../../../shared/state'
+import { describeLink, useBrokerStatus } from '../broker/status'
 import { TEXT_SIZE_LABELS, themeLabel } from '../settings/labels'
 import { currentWindowId, dispatch, hostInfo, useAppState, useWindow } from '../store'
 import { requestUi } from '../ui'
@@ -13,6 +14,8 @@ export function StatusBar(): React.JSX.Element {
   const theme = useAppState((s) => s.theme)
   const textSize = useAppState((s) => s.textSize)
   const commandBar = useWindow().commandBar
+  const stream = useBrokerStatus()?.stream
+  const live = stream?.state === 'connected'
   return (
     <footer className="statusbar">
       <button
@@ -32,9 +35,13 @@ export function StatusBar(): React.JSX.Element {
       </button>
       <span
         className="status-item"
-        title="Daily history comes from Massive. Live quotes arrive with the broker stream in phase 2."
+        title={
+          live
+            ? 'Live quotes and intraday bars stream from Tastytrade. Daily history comes from Massive.'
+            : `Daily history comes from Massive. Live data: ${stream ? describeLink(stream) : 'not connected'}.`
+        }
       >
-        Data <strong>No live source</strong>
+        Data <strong>{live ? 'Tastytrade live' : 'No live source'}</strong>
       </span>
       <span className="status-spacer" />
       {!commandBar && (
