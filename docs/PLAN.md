@@ -8,7 +8,13 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 3 (Natural language and macros), in progress. Phases 1 and 2 are complete and merged to `main`.
 - **Branch:** `phase-3-language`
-- **Next step:** the shared pieces are built (see Phase 3 streams below). Build streams L, M and R in parallel worktrees, merge them into `phase-3-language`, then the owner checks them. Two Phase 2 checks are still open and do not block it; fix anything they find on this branch:
+- **Next step:** streams L, M and R are merged into `phase-3-language`. The owner's checks on Kusanagi, with `npm run dev`:
+  - Plain words in the command bar, such as "show me tesla's last five days overlaid with the median": Enter asks Claude, its commands appear in the bar, a second Enter runs them, and Esc brings the words back.
+  - Run two commands, then `MACRO MORNING 2`; `MORNING AAPL` runs them for AAPL; the Library shows MORNING and can run, edit and delete it, and build a macro from history.
+  - On a 5D overlaid chart, `TEMPLATE OPEN5`; `OPEN5 TSLA` shows TSLA that way; `BUILD` opens the chart builder, which previews, applies, saves and edits templates.
+  - Research: ask about SPY and about your positions; the reply streams, shows which tools it used and cites its sources; ask for a macro, save it from the card and run it. No account number appears anywhere.
+
+  Then tick the Phase 3 boxes the checks cover. Two Phase 2 checks are still open and do not block it; fix anything they find on this branch:
   - On Willow, the owner's Phase 2 checks: charts, `SPY C 5D OVER`, `SPY OC`, positions, an alert firing, and the session tags. Tastytrade credentials are per machine, so connect again in Settings → Brokers.
   - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now. Start the app with `ALYSON_FEED_LOG` set (CLAUDE.md, Commands) to see the flags and times the stream sends.
 
@@ -36,6 +42,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Owner's alert check passed on Kusanagi: "SPY above 704" fired at once. The AH tag did not show. Added the trade's time to the hover text over a streamed price, and `ALYSON_FEED_LOG` to write the stream's raw trade and summary events to a file. The log showed that TradeETH sent nothing, and that Trade carried the after-hours trades with `extendedTradingHours` set but times inside regular hours (15:52:11 for SPY and six other stocks, 15:59:59 for three more). Quotes now keep that flag, a flagged trade timed in regular hours or between sessions counts as after hours, and its change is measured from that day's close. Tastytrade's own platform showed the same: SPY last 705.70, +0.41 (+0.06%) from Friday's close, with Monday's volume already started.
 - 2026-12-11: Owner's check passed on Kusanagi: SPY shows 705.70 tagged AH, +0.06%. Owner decided to merge before the Willow checks, which stay open with the weekday session check. Phase 2 complete and merged to `main`.
 - 2026-12-11: Phase 3 started on `phase-3-language`. Owner decisions: commands Claude returns from free-form text wait in the command bar for Enter; Haiku 5.5 is tried first for the command bar; the research conversation can read market data, positions and balances, and the web; macros run by name and are saved with `MACRO <name> <n>` or from the Library; lines across overlaid sessions leave out a session still trading. The overlay's median now does.
+- 2026-12-12: Phase 3 streams merged into `phase-3-language` (422 tests; built and checked on Kusanagi). L: plain words the parser rejects go to Haiku 5.5 and come back as commands that wait in the bar for Enter; the phrase test (`npm run eval:commands`) scored 55 of 55 with a median of 1.7 s and p90 of 2.1 s, so Sonnet 5.5 was not needed. M: the Library panel (run, edit, delete, a macro from picked history) and the chart builder with a live preview. R: the research conversation on Opus 5.5 at high effort with read-only tools (quotes, daily and intraday bars, option chains and quotes, the portfolio with account numbers replaced by names, and macro or template proposals that save only from the panel) and web search; three real queries confirmed the tools, sources, resuming and streaming. Not yet run by the owner.
 
 ## Decisions
 
@@ -54,6 +61,7 @@ This file is the source of truth for what has been decided and how far the build
 - In the app, the Study module's research conversation and the briefings use Opus at high effort. The command bar uses a faster model to translate text into commands: Haiku 5.5 first, measured against a set of phrases the owner would type, and Sonnet 5.5 if it misreads too many (owner, 2026-12-11).
 - Commands Claude returns from free-form text are checked by the parser and shown in the command bar; they run when the user presses Enter (owner, 2026-12-11).
 - The research conversation can read market data, the owner's positions and balances, and the web, with sources shown (owner, 2026-12-11). It has no order tools, and Claude Code's own file and shell tools are switched off.
+- Research conversations are kept in the app's database. Claude Code's own transcript of each one, which a follow-up question resumes, is written under the user's Claude folder for the data directory and deleted with the conversation; it holds what the tools read, balances included. Transcripts stay on their machine, so a conversation continued elsewhere replays its stored text instead.
 - Claude is never in the path of a keystroke, a quote update, an alert or a macro replay.
 
 ### Stack
@@ -254,6 +262,11 @@ These can only be done by the account holder.
 - A repeating alert still past its level fires again each time the app starts, because the engine's state is not saved.
 - Overlays use absolute prices and only 5D can be overlaid. A percent-change mode and longer "typical day" overlays (10 or 20 sessions) are possible.
 - Positions and balances are read every 30 seconds while shown; Tastytrade publishes no request limits.
+- Text the parser reads as a command never reaches Claude: "tesla" focuses a symbol TESLA and "apple chart" charts APPLE, since both look like tickers. A list of real symbols would catch these.
+- A mistyped command of two words or more ("AAPL C 7M") goes to Claude, which usually suggests the fix, rather than only showing the parser's complaint (shown on hover). Each one spends a call.
+- A request only partly possible ("chart tesla and buy 100") is refused whole rather than half done.
+- Library runs are not added to the command history. Renaming a template in the Library while it is open in the builder leaves the builder with the old name. The builder disables overlay outside 5D, while the chart header's overlay button moves to 5D instead.
+- Research opens only https links; plain http sources show as text. A reply's text sometimes arrives in one burst rather than streaming. Limits to confirm with use: two replies at once, 30 tool turns a reply, research subscriptions dropped after 5 idle minutes. Layout templates cannot be proposed.
 - Symbols with a class suffix are written `BRK.B` in the app and `BRK/B` by Tastytrade; nothing converts between them yet.
 - Open interest is not shown in the chain, because the shared Quote type has no field for it.
 - More than 100 candle series on one stream connection are left empty, with only a log line saying why.
