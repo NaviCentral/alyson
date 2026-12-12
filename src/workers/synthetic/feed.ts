@@ -48,7 +48,7 @@ function hash(text: string): number {
   return h >>> 0
 }
 
-const basePrice = (symbol: string): number => 20 + (hash(symbol) % 48_000) / 100
+export const basePrice = (symbol: string): number => 20 + (hash(symbol) % 48_000) / 100
 
 function inSession(ms: number, period: CandlePeriod): boolean {
   const { date, minute } = easternParts(ms)
