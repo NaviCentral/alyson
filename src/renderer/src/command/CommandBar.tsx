@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { complete, recentSymbols, type Suggestion } from '../../../shared/commands'
-import { describeInput, runInput } from '../../../shared/run'
-import { chartTarget } from '../layout/focus'
-import { currentWindowId, dispatch, getState, useWindow } from '../store'
+import { describeInput } from '../../../shared/run'
+import { currentWindowId, dispatch, useWindow } from '../store'
 import { requestUi } from '../ui'
 import { useLibrary } from '../useLibrary'
 import { Completions } from './Completions'
 import { isPrintable, keysTaken } from './keys'
+import { runTyped } from './runTyped'
 import { useHistory } from './useHistory'
 import './command.css'
 
@@ -108,26 +108,13 @@ export function CommandBar(): React.JSX.Element {
   const run = (): void => {
     const input = text.trim()
     if (!input) return
-    const result = runInput(input, {
-      window: currentWindowId(),
-      state: getState(),
-      history: history.entries,
-      library,
-      chartTarget
-    })
+    const result = runTyped(input, history.entries, (error) =>
+      setStatus({ kind: 'error', text: error, input: '' })
+    )
     if ('error' in result) {
       fail(result.error)
       return
     }
-
-    const later = (error: string | null): void => {
-      if (error) setStatus({ kind: 'error', text: error, input: '' })
-    }
-    const failed = (error: Error): void => later(error.message)
-    for (const action of result.actions) dispatch(action)
-    if (result.ui) requestUi(result.ui)
-    for (const alert of result.alerts) window.api.alerts.add(alert).then(later).catch(failed)
-    for (const item of result.saves) window.api.library.add(item).then(later).catch(failed)
 
     history.remember(input)
     edit('')

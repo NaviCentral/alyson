@@ -830,6 +830,39 @@ export const GRAMMAR: { rule: string; example: string }[] = [
   { rule: 'A trailing GO is ignored', example: 'AAPL C 6M GO' }
 ]
 
+// The grammar, every command and the Library as plain text, for Claude: the command bar's
+// translator and the research conversation's proposals both write commands from it. Built from
+// the registry, so it never drifts from what the parser accepts.
+export function commandReference(library: readonly LibraryItem[]): string {
+  const lines = ['Grammar:', ...GRAMMAR.map((g) => `- ${g.rule}: ${g.example}`)]
+  lines.push('- Separate several commands with semicolons: SPY C 5D OVER; SPY OC', '', 'Commands:')
+  for (const c of [FOCUS, ...COMMANDS]) {
+    const codes = c.codes.length ? c.codes.join(', ') : '(no code: the symbol alone)'
+    const args = c.args.map((a) => {
+      const values = a.values.map(
+        (v) => [v.token, ...(v.aliases ?? [])].join('/') + (v.about ? ` (${v.about})` : '')
+      )
+      return `${a.name}${a.required ? '' : '?'}: ${values.length ? values.join(', ') : 'any'}`
+    })
+    lines.push(
+      `- ${codes}${c.takesSymbol ? ' [takes a symbol]' : ''}: ${c.summary}. Example: ${c.example}` +
+        (args.length ? `\n  Arguments, in any order: ${args.join('; ')}` : '')
+    )
+  }
+  lines.push('', 'Library (run by name, like a command):')
+  if (!library.length) lines.push('- (empty)')
+  for (const item of library) {
+    const detail =
+      item.kind === 'macro'
+        ? `macro, parameters: ${item.params.map((p, i) => `$${i + 1} ${p.name} (${p.kind})`).join(', ') || 'none'}; steps: ${item.steps.join('; ')}`
+        : item.kind === 'chart'
+          ? `chart template, ${item.chart.range} ${item.chart.style}${item.chart.grouping === 'session' ? ' overlaid' : ''}`
+          : `layout template for ${item.module}`
+    lines.push(`- ${item.name}: ${[item.description, detail].filter(Boolean).join('. ')}`)
+  }
+  return lines.join('\n')
+}
+
 // Rows kept in command_history; also how many the command bar loads.
 export const HISTORY_LIMIT = 300
 

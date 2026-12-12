@@ -4,6 +4,7 @@ import {
   COMMANDS,
   FOCUS,
   GRAMMAR,
+  commandReference,
   complete,
   libraryNameProblem,
   macroStepsProblem,
@@ -283,6 +284,12 @@ describe('Library names', () => {
     expect(macroStepsProblem(['$1 FLY'], symbol, library)).toContain('Unknown command "FLY"')
     expect(macroStepsProblem(['MORNING'], [], library)).toContain('cannot run MORNING')
     expect(macroStepsProblem(['MACRO AGAIN'], [], library)).toContain('cannot save')
+  })
+
+  it('writes a reference naming every code and Library item, for Claude', () => {
+    const reference = commandReference(library)
+    for (const code of COMMANDS.flatMap((c) => c.codes)) expect(reference).toContain(code)
+    for (const { name } of library) expect(reference).toContain(`- ${name}:`)
   })
 
   it('suggests Library names with the commands', () => {
