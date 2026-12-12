@@ -88,5 +88,5 @@ const EASTERN_TIME = new Intl.DateTimeFormat('en-US', {
   hourCycle: 'h23'
 })
 
-// US market times are Eastern, whatever the computer's own time zone.
-export const easternTime = (ms: number): string => `${EASTERN_TIME.format(ms)} ET`
+// HH:MM:SS. US market times are Eastern, whatever the computer's own time zone.
+export const easternTime = (ms: number): string => EASTERN_TIME.format(ms)

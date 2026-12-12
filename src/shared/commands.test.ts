@@ -34,7 +34,12 @@ describe('parse', () => {
       'SPY',
       { condition: 'below', level: 580.25, price: 'mid', repeat: 'repeat' }
     ],
-    ['QQQ ALRT 500 OVER ONCE GO', 'alert', 'QQQ', { condition: 'above', level: 500, repeat: 'once' }],
+    [
+      'QQQ ALRT 500 OVER ONCE GO',
+      'alert',
+      'QQQ',
+      { condition: 'above', level: 500, repeat: 'once' }
+    ],
     ['C ALERT >= 70.5', 'alert', 'C', { condition: 'above', level: 70.5 }],
     ['ALERT < .5', 'alert', null, { condition: 'below', level: 0.5 }],
     ['ALERTS', 'alerts', null, {}]

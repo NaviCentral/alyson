@@ -120,7 +120,7 @@ export class AlertKeeper {
     // Switched off or deleted while the firing was on its way from the broker process.
     if (!rule?.active) return
     const price = `${rule.price === 'mid' ? 'Mid' : 'Last'} ${formatLevel(firing.price)}`
-    const body = [`${price} at ${easternTime(firing.at)}`, rule.note].filter(Boolean).join('\n')
+    const body = [`${price} at ${easternTime(firing.at)} ET`, rule.note].filter(Boolean).join('\n')
     this.out.notify(describeRule(firing), body)
     if (rule.once) this.apply(await this.store.update(rule.id, { active: false }))
     this.out.fired(await this.store.log(firing))
