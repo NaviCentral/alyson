@@ -1,4 +1,4 @@
-import type { CandleUpdate, LinkState, MarketBatch, Subscription } from '../shared/broker'
+import type { CandleUpdate, LinkState, MarketBatch, Quote, Subscription } from '../shared/broker'
 
 // A broker's streaming market data, behind one interface for every broker.
 export interface MarketFeed {
@@ -13,6 +13,8 @@ export interface MarketFeed {
 }
 
 export interface FeedEvents {
+  // Every quote as it changes, before batching, for the alert engine. Called often: keep it cheap.
+  tick(quote: Quote): void
   // At most a few times a second, with what changed since the last batch.
   batch(batch: MarketBatch): void
   // The feed's state changed.

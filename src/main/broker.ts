@@ -11,9 +11,16 @@ import { readSecret, writeSecret } from './secrets'
 import { cleanSubscriptions, SubscriptionSet } from './subscriptions'
 import { workerHandle } from './worker'
 
+// --synthetic-feed (development and capture mode) streams made-up data instead of Tastytrade.
 const broker = workerHandle<BrokerMethods, BrokerEvent>(brokerPath, 'Alyson broker', () => [
-  app.getVersion()
+  app.getVersion(),
+  ...(process.argv.includes('--synthetic-feed') ? ['--synthetic-feed'] : [])
 ])
+
+// For features in the main process that work with the broker, such as the alert engine.
+export const brokerCall = broker.call
+export const onBrokerEvent = broker.onEvent
+export const onBrokerStarted = broker.onStarted
 
 const SYMBOL = /^[A-Z][A-Z0-9./-]{0,11}$/
 // Tastytrade does not document the formats; these bounds only keep out what is plainly wrong.
@@ -107,7 +114,7 @@ export function startBroker(): void {
   })
   broker.onEvent((event) => {
     if (event.event === 'status') toWindows('broker:status', event.status)
-    else toWindows('broker:market', event.batch)
+    else if (event.event === 'market') toWindows('broker:market', event.batch)
   })
 
   ipcMain.handle('broker:status', () => broker.call('status'))

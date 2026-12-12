@@ -1,3 +1,4 @@
+import type { AlertFiring, AlertRule } from './alerts'
 import type { Bar } from './chart'
 
 // Every broker sits behind these types. Phase 2 has one, Tastytrade, read-only on production.
@@ -34,6 +35,8 @@ export interface BrokerStatus {
   // The streaming market data connection.
   stream: LinkState
   accounts: Account[]
+  // Made-up data from the development feed (--synthetic-feed), never a real market.
+  synthetic: boolean
 }
 
 export interface Balance {
@@ -193,7 +196,11 @@ export interface BrokerMethods {
   // Every window's subscriptions together, replacing the last set.
   setSubscriptions(subscriptions: Subscription[]): void
   candles(key: string): CandleUpdate | null
+  // Every active alert rule, replacing the last set. The main process subscribes their symbols.
+  setAlertRules(rules: AlertRule[]): void
 }
 
 export type BrokerEvent =
-  { event: 'status'; status: BrokerStatus } | { event: 'market'; batch: MarketBatch }
+  | { event: 'status'; status: BrokerStatus }
+  | { event: 'market'; batch: MarketBatch }
+  | { event: 'alert'; firing: AlertFiring }

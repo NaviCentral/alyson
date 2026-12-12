@@ -14,7 +14,8 @@ export function StatusBar(): React.JSX.Element {
   const theme = useAppState((s) => s.theme)
   const textSize = useAppState((s) => s.textSize)
   const commandBar = useWindow().commandBar
-  const stream = useBrokerStatus()?.stream
+  const broker = useBrokerStatus()
+  const stream = broker?.stream
   const live = stream?.state === 'connected'
   return (
     <footer className="statusbar">
@@ -41,7 +42,10 @@ export function StatusBar(): React.JSX.Element {
             : `Daily history comes from Massive. Live data: ${stream ? describeLink(stream) : 'not connected'}.`
         }
       >
-        Data <strong>{live ? 'Tastytrade live' : 'No live source'}</strong>
+        Data{' '}
+        <strong>
+          {broker?.synthetic ? 'Synthetic' : live ? 'Tastytrade live' : 'No live source'}
+        </strong>
       </span>
       <span className="status-spacer" />
       {!commandBar && (
