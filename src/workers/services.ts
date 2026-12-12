@@ -29,8 +29,11 @@ const dailyBars = new DailyBarsService(db, new Massive(), (update) =>
   emit<ServiceEvent>({ event: 'dailyBars', update })
 )
 
-const research = new ResearchService(db, dataDir, (update) =>
-  emit<ServiceEvent>({ event: 'research', update })
+const research = new ResearchService(
+  db,
+  dataDir,
+  (update) => emit<ServiceEvent>({ event: 'research', update }),
+  dailyBars
 )
 
 serve<ServiceMethods>({

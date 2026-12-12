@@ -5,8 +5,8 @@ import type {
   AlertRuleChanges,
   NewAlertRule
 } from './alerts'
-import type { Balance, OptionChain, Position, Quote } from './broker'
-import type { Range } from './chart'
+import type { Balance, CandlePeriod, Greeks, OptionChain, Position, Quote } from './broker'
+import type { Bar, Range } from './chart'
 import type { LibraryItem, NewLibraryItem } from './library'
 import type { DailyBars, DailyBarsOptions, DailyBarsUpdate } from './market'
 import type { CheckName, CheckResult } from './checks'
@@ -66,14 +66,26 @@ export interface ServiceMethods {
 export type ServiceEvent =
   { event: 'dailyBars'; update: DailyBarsUpdate } | { event: 'research'; update: ResearchUpdate }
 
+// One account as the research conversation sees it. `account`, here and in the balance and each
+// position, is the account's name and the last four characters of its number: full account
+// numbers never go to Claude (CLAUDE.md, Secrets), so the main process replaces them.
+export interface ResearchAccount {
+  account: string
+  balance: Balance | null
+  positions: Position[]
+}
+
 // What the services worker asks the main process for, because only the main process reaches
-// the broker process: market data and the portfolio for the research conversation.
+// the broker process: market data and the portfolio for the research conversation. Each fails
+// with the reason when no market data stream or broker is connected.
 export interface ServiceAsks {
   // The latest quote for each symbol, waiting briefly for any not yet streaming.
   quotes(symbols: string[]): Quote[]
   chain(symbol: string): OptionChain
-  // Each account's balance and positions, labelled with the account's name and the last four
-  // characters of its number. Full account numbers never go to Claude (CLAUDE.md, Secrets), so
-  // the main process replaces them before answering.
-  portfolio(): { account: string; balance: Balance | null; positions: Position[] }[]
+  // Quotes and greeks for option streamer symbols, waiting briefly as quotes() does.
+  options(streamerSymbols: string[]): { quotes: Quote[]; greeks: Greeks[] }
+  // Streamed bars from `from` (milliseconds) to now. `complete` is false when the history had
+  // not all arrived in the time waited.
+  candles(symbol: string, period: CandlePeriod, from: number): { bars: Bar[]; complete: boolean }
+  portfolio(): ResearchAccount[]
 }

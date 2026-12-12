@@ -9,6 +9,8 @@ export interface Conversation {
   title: string
   createdAt: number
   updatedAt: number
+  // Claude is answering in it now.
+  replying: boolean
 }
 
 export interface Source {
@@ -18,11 +20,15 @@ export interface Source {
 
 export type ResearchBlock =
   | { type: 'text'; text: string }
-  // A tool Claude used, such as reading quotes, shown so the reply's basis is visible.
+  // A tool Claude used, such as reading quotes, shown so the reply's basis is visible. `name` is
+  // for the reader ("Quotes", "Web search"), `summary` what it asked for ("SPY, QQQ").
   | { type: 'tool'; name: string; summary: string; ok: boolean }
   // A macro or template Claude suggests; the Library keeps it only once the user saves it.
   | { type: 'proposal'; item: NewLibraryItem; why: string }
   | { type: 'sources'; sources: Source[] }
+  // Why a reply ended early: the user stopped it, or it failed, for example at a usage limit.
+  | { type: 'stopped' }
+  | { type: 'error'; error: string }
 
 export interface ResearchMessage {
   id: string
@@ -30,6 +36,8 @@ export interface ResearchMessage {
   role: 'user' | 'assistant'
   blocks: ResearchBlock[]
   createdAt: number
+  // A reply still arriving. It is saved when it ends.
+  pending?: boolean
 }
 
 export interface ResearchSendRequest {
@@ -38,17 +46,26 @@ export interface ResearchSendRequest {
   text: string
 }
 
-// A reply as it arrives.
+// A reply as it arrives. A block update carries the whole block at that index as it is now, so
+// a window that opens partway through a reply catches up from the next one.
 export type ResearchUpdate =
-  | { type: 'text'; conversationId: string; messageId: string; text: string }
-  | { type: 'block'; conversationId: string; messageId: string; block: ResearchBlock }
+  | {
+      type: 'block'
+      conversationId: string
+      messageId: string
+      index: number
+      block: ResearchBlock
+    }
   | { type: 'done'; conversationId: string; message: ResearchMessage }
-  | { type: 'error'; conversationId: string; messageId: string; error: string }
+  // Every conversation, newest first, after one starts, changes or is deleted.
+  | { type: 'conversations'; conversations: Conversation[] }
 
 export interface ResearchApi {
   // Newest first.
   conversations(): Promise<Conversation[]>
+  // Oldest first, ending with the reply still arriving, if there is one.
   messages(conversationId: string): Promise<ResearchMessage[]>
+  // messageId is the reply's; the question is saved before this answers.
   send(request: ResearchSendRequest): Promise<{ conversationId: string; messageId: string }>
   cancel(conversationId: string): Promise<void>
   remove(conversationId: string): Promise<Conversation[]>
