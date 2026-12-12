@@ -15,6 +15,10 @@
   padding-inline: 0.6rem;
 }
 
+.alerts-panel .data-table td {
+  padding-block: 0.4rem;
+}
+
 .alerts-panel .data-table th:first-child,
 .alerts-panel .data-table td:first-child {
   padding-left: 0.9rem;
@@ -150,7 +154,7 @@
   flex: 0 1 auto;
   flex-direction: column;
   min-height: 5.5em;
-  max-height: 55%;
+  max-height: 50%;
 }
 
 .alerts-rules tbody tr {
@@ -170,15 +174,27 @@
   color: var(--text-2);
 }
 
+/* The settings switch, smaller to fit a table row. */
 .alerts-rules .switch {
   display: block;
+  width: 2.1rem;
+  height: 1.2rem;
+}
+
+.alerts-rules .switch-knob {
+  width: calc(1.2rem - 6px);
+  height: calc(1.2rem - 6px);
+}
+
+.alerts-rules .switch.on .switch-knob {
+  transform: translateX(0.9rem);
 }
 
 .alert-delete {
   display: inline-grid;
   place-items: center;
-  width: 1.7rem;
-  height: 1.7rem;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
@@ -223,7 +239,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: 5.5em;
+  min-height: 7em;
   border-top: 1px solid var(--border);
 }
 

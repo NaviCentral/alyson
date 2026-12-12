@@ -137,8 +137,7 @@ function AddAlert({ focused }: { focused: string | null }): React.JSX.Element {
         </button>
       </div>
       <p className={error ? 'alert-hint error' : 'alert-hint'} role={error ? 'alert' : undefined}>
-        {error ??
-          'Fires when the price crosses the level. If it is already past the level, the alert waits for it to come back and cross.'}
+        {error ?? 'A level the price is already past waits for a fresh crossing.'}
       </p>
     </form>
   )

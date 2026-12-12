@@ -4,6 +4,9 @@ import { brokerCall, onBrokerEvent, onBrokerStarted, setSubscriptionSource } fro
 import { call } from './services'
 
 const MAX_LOG = 1000
+// Capture mode renders off-screen, so a toast would land on the developer's desktop. On Windows
+// the first toast also makes Electron add a Start menu shortcut for the executable.
+const quiet = process.argv.some((a) => a.startsWith('--capture='))
 
 function toWindows(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -23,7 +26,7 @@ function showApp(): void {
 const shown = new Set<Notification>()
 
 function notify(title: string, body: string): void {
-  if (!Notification.isSupported()) return
+  if (quiet || !Notification.isSupported()) return
   const notification = new Notification({ title, body })
   shown.add(notification)
   // On Windows a toast that times out goes to the notification centre without a close event,
