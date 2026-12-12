@@ -21,13 +21,16 @@ export const AGGREGATION_PERIOD = 0.1
 // COMPACT rows arrive in that order.
 export const EVENT_FIELDS: Record<string, readonly string[]> = {
   Quote: ['eventType', 'eventSymbol', 'bidPrice', 'askPrice', 'bidSize', 'askSize'],
-  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume'],
+  Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'dayId'],
   Summary: [
     'eventType',
     'eventSymbol',
+    'dayId',
     'dayOpenPrice',
     'dayHighPrice',
     'dayLowPrice',
+    'dayClosePrice',
+    'prevDayId',
     'prevDayClosePrice'
   ],
   Greeks: [
@@ -139,6 +142,12 @@ export const emptyQuote = (symbol: string): Quote => ({
 
 type QuoteFields = Omit<Quote, 'symbol' | 'time'>
 
+// dxFeed numbers days from 1970-01-01.
+function dayDate(dayId: unknown): string | null {
+  const n = num(dayId)
+  return n !== null && n > 0 ? new Date(n * 86_400_000).toISOString().slice(0, 10) : null
+}
+
 function quoteFields(event: FeedEvent): Partial<QuoteFields> | null {
   switch (event.eventType) {
     case 'Quote':
@@ -149,13 +158,20 @@ function quoteFields(event: FeedEvent): Partial<QuoteFields> | null {
         askSize: num(event.askSize)
       }
     case 'Trade':
-      return { last: num(event.price), lastSize: num(event.size), dayVolume: num(event.dayVolume) }
+      return {
+        last: num(event.price),
+        lastSize: num(event.size),
+        dayVolume: num(event.dayVolume),
+        lastDate: dayDate(event.dayId)
+      }
     case 'Summary':
       return {
         dayOpen: num(event.dayOpenPrice),
         dayHigh: num(event.dayHighPrice),
         dayLow: num(event.dayLowPrice),
-        prevClose: num(event.prevDayClosePrice)
+        dayClose: num(event.dayClosePrice),
+        prevClose: num(event.prevDayClosePrice),
+        prevCloseDate: dayDate(event.prevDayId)
       }
     default:
       return null

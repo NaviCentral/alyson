@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
+import { inRegularHours } from '../../../shared/quotes'
 
 const EASTERN = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York',
-  weekday: 'short',
   hour: '2-digit',
   minute: '2-digit',
   second: '2-digit',
@@ -15,16 +15,25 @@ export interface MarketClock {
   time: string
 }
 
-// NYSE regular hours, 09:30 to 16:00 Eastern on weekdays. Holidays and early closes are not
-// known yet, so on those days this says open when the exchange is shut.
+// Holidays and early closes are not known yet, so on those days this says open when the
+// exchange is shut.
 export function marketClock(now: Date): MarketClock {
   const parts = Object.fromEntries(EASTERN.formatToParts(now).map((p) => [p.type, p.value]))
-  const minutes = Number(parts.hour) * 60 + Number(parts.minute)
-  const weekday = parts.weekday !== 'Sat' && parts.weekday !== 'Sun'
   return {
-    open: weekday && minutes >= 9 * 60 + 30 && minutes < 16 * 60,
+    open: inRegularHours(now.getTime()),
     time: `${parts.hour}:${parts.minute}:${parts.second}`
   }
+}
+
+// The time, moved on every half minute: enough for anything that changes at the open or close,
+// without redrawing every second.
+export function useSessionNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
 }
 
 // Ticks on the second boundary so the clock never shows a second late.

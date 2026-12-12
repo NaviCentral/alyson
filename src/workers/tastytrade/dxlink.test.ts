@@ -34,7 +34,7 @@ describe('DXLink COMPACT data', () => {
         'Profile',
         ['Profile', 'AAPL', 'Apple'],
         'Summary',
-        ['Summary', 'AAPL', 197, 201, 196.5, 198.25]
+        ['Summary', 'AAPL', 20798, 197, 201, 196.5, 'NaN', 20797, 198.25]
       ],
       EVENT_FIELDS
     )
@@ -64,13 +64,23 @@ describe('DXLink COMPACT data', () => {
 
 describe('Quote merging', () => {
   const quote = { eventType: 'Quote', eventSymbol: 'AAPL', bidPrice: 199.5, askPrice: 199.52 }
-  const trade = { eventType: 'Trade', eventSymbol: 'AAPL', price: 199.51, size: 50, dayVolume: 9e6 }
+  const trade = {
+    eventType: 'Trade',
+    eventSymbol: 'AAPL',
+    price: 199.51,
+    size: 50,
+    dayVolume: 9e6,
+    dayId: 20798
+  }
   const summary = {
     eventType: 'Summary',
     eventSymbol: 'AAPL',
+    dayId: 20798,
     dayOpenPrice: 197,
     dayHighPrice: 201,
     dayLowPrice: 196.5,
+    dayClosePrice: 'NaN',
+    prevDayId: 20797,
     prevDayClosePrice: 198.25
   }
 
@@ -91,7 +101,11 @@ describe('Quote merging', () => {
       dayOpen: 197,
       dayHigh: 201,
       dayLow: 196.5,
+      dayClose: null,
       prevClose: 198.25,
+      // dxFeed's day numbers: 20798 is 2026-12-11.
+      lastDate: '2026-12-11',
+      prevCloseDate: '2026-12-10',
       time: TIME + 2
     })
   })

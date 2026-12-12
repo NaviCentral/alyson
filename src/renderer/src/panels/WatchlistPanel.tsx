@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useState } from 'react'
 import type { Quote } from '../../../shared/broker'
-import type { DailyBars } from '../../../shared/market'
+import { timeToDate, type DailyBars } from '../../../shared/market'
+import { sessionPrice } from '../../../shared/quotes'
 import { useQuotes } from '../broker/market'
 import { useBrokerStatus } from '../broker/status'
 import { DataTable, type Column } from '../components/DataTable'
@@ -8,6 +9,7 @@ import { PanelHeader } from '../layout/PanelHeader'
 import { currentWindowId, dispatch, useWindow } from '../store'
 import { formatPrice, formatSigned, percentChange } from './format'
 import { MarketEmpty } from './MarketEmpty'
+import { useSessionNow } from '../shell/market'
 import { NO_KEY_MESSAGE, useDailyBars } from './useDailyBars'
 import './market.css'
 
@@ -31,14 +33,21 @@ function dailyRow(symbol: string, result: DailyBars | undefined): Row {
   }
 }
 
-// The streamed last sale and its change from the previous session's close, once there is one.
-function liveRow(row: Row, quote: Quote | undefined): Row {
-  if (quote?.last == null) return row
-  return {
-    ...row,
-    last: quote.last,
-    change: quote.prevClose ? percentChange(quote.last, quote.prevClose) : null
-  }
+// The streamed price for the session and its change, once there is a quote. Outside regular
+// hours that is the latest close, measured from the close before it in Massive's bars.
+function liveRow(
+  row: Row,
+  quote: Quote | undefined,
+  result: DailyBars | undefined,
+  now: number
+): Row & { live: boolean } {
+  const bars = result?.bars ?? []
+  const closeBefore = (date: string): number | null =>
+    bars.findLast((bar) => timeToDate(bar.time) < date)?.close ?? null
+  const session = sessionPrice(quote, now, closeBefore)
+  return session
+    ? { ...row, last: session.price, change: session.change, live: session.live }
+    : { ...row, live: false }
 }
 
 // Memoised so a quote update redraws the numbers, not every row's path.
@@ -104,9 +113,15 @@ export function WatchlistPanel(): React.JSX.Element {
   const quotes = useQuotes(symbols)
   const broker = useBrokerStatus()
 
+  const now = useSessionNow()
+
   const daily = useMemo(() => symbols.map((s) => dailyRow(s, results[s])), [symbols, results])
-  const rows = useMemo(() => daily.map((row) => liveRow(row, quotes[row.symbol])), [daily, quotes])
-  const live = broker?.stream.state === 'connected' && symbols.some((s) => quotes[s]?.last != null)
+  const rows = useMemo(
+    () => daily.map((row) => liveRow(row, quotes[row.symbol], results[row.symbol], now)),
+    [daily, quotes, results, now]
+  )
+  const streaming = broker?.stream.state === 'connected' && symbols.some((s) => quotes[s])
+  const live = streaming && rows.some((row) => row.live)
 
   const states = symbols.map((s) => results[s]?.status.state)
   const cached = symbols.some((s) => results[s]?.bars.length)
@@ -122,16 +137,18 @@ export function WatchlistPanel(): React.JSX.Element {
           : null
 
   // Without a Massive key the stream alone can still fill the list.
-  if (states.includes('no-key') && !cached && !live) return <MarketEmpty message={NO_KEY_MESSAGE} />
+  if (states.includes('no-key') && !cached && !streaming) {
+    return <MarketEmpty message={NO_KEY_MESSAGE} />
+  }
 
   const chipView = chip && <span className={`status-chip ${chip.state}`}>{chip.text}</span>
   return (
     <div className="watchlist-panel">
       <PanelHeader
         sub={
-          live ? (
+          streaming ? (
             <span className="watchlist-sub">
-              {broker?.synthetic ? 'Synthetic' : 'Live'}
+              {broker?.synthetic ? 'Synthetic' : live ? 'Live' : 'Last close'}
               {chipView}
             </span>
           ) : (

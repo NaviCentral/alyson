@@ -108,6 +108,13 @@ export interface Quote {
   dayHigh: number | null
   dayLow: number | null
   prevClose: number | null
+  // The session's official close, once it has one.
+  dayClose?: number | null
+  // Sessions as YYYY-MM-DD: the one the last trade belongs to, and the one prevClose closed.
+  // After the close the stream starts the next day, so prevClose can be the latest session's
+  // own close rather than the one before it.
+  lastDate?: string | null
+  prevCloseDate?: string | null
   time: number
 }
 
