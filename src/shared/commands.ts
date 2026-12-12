@@ -610,9 +610,7 @@ export const splitSteps = (input: string): string[] =>
     .map((s) => s.trim())
     .filter(Boolean)
 
-// The last `count` commands run, oldest first, as a macro. When they name exactly one symbol, it
-// becomes the macro's symbol parameter, so the macro can be run for any symbol. A string is why
-// they cannot be saved.
+// The last `count` commands run, oldest first, as a macro (see macroFromCommands).
 export function macroFromHistory(
   name: string,
   history: readonly string[],
@@ -626,7 +624,19 @@ export function macroFromHistory(
       ? `Only ${entries.length} command${entries.length === 1 ? '' : 's'} to save`
       : 'No commands to save yet'
   }
-  const steps = entries.reverse().flatMap(splitSteps)
+  return macroFromCommands(name, entries.reverse(), library)
+}
+
+// Commands as typed, oldest first, as a macro. When they name exactly one symbol, it becomes the
+// macro's symbol parameter, so the macro can be run for any symbol. A string is why they cannot
+// be saved.
+export function macroFromCommands(
+  name: string,
+  commands: readonly string[],
+  library: readonly LibraryItem[]
+): NewLibraryItem | string {
+  const steps = commands.flatMap(splitSteps)
+  if (!steps.length) return 'No commands to save yet'
   if (steps.length > MAX_STEPS) return `A macro has at most ${MAX_STEPS} steps`
   const symbols = new Set<string>()
   const parsed: { tokens: string[]; named: boolean }[] = []
