@@ -6,9 +6,16 @@ This file is the source of truth for what has been decided and how far the build
 
 ## Status
 
-- **Current phase:** 2 (Tastytrade and live data), not started. Phase 1 is complete and merged to `main`.
-- **Branch:** `main`. Phase 2 work goes on `phase-2-tastytrade`, created when it starts.
-- **Next step:** brief the owner on Phase 2 and settle how the app signs in to Tastytrade and where live data comes from while orders stay on the sandbox. The owner creates the Tastytrade sandbox account (see Owner tasks).
+- **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
+- **Branch:** `phase-2-tastytrade`
+- **Next step:** shared foundations, built in order: broker types and IPC, a broker utility process beside the services one, the Tastytrade OAuth and REST client, Settings → Brokers, and key storage on the async `safeStorage` calls. Then five streams in parallel worktrees:
+  - Q: quotes and candles over DXLink; the watchlist and chart go live, with 1D and 5D intraday charts.
+  - P: accounts, balances and positions.
+  - O: option chain panel with streamed greeks.
+  - V: the overlaid-sessions chart with derived lines.
+  - A: alert engine, desktop notifications and alert log.
+
+  Owner: create the read-only production OAuth client (see Owner tasks), so the connection can be checked against the real API.
 
 ### Log
 
@@ -25,6 +32,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Shared foundations finished (state store and messaging, database layer, app skeleton, off-screen capture mode). Five streams built in parallel by agents in separate worktrees and merged: A windows and modules, B layout and reflow (own renderer, not dockview), C command bar, D Massive data, key storage, chart and watchlist, E four themes with validated chart colours. 96 tests. Nothing has yet run against Massive with a real key.
 - 2026-12-11: CI green on both systems for the integrated Phase 1 (the installed app passes the SQLite and Claude runtime checks on each). Owner's first hands-on look on Willow was good. Work moves to Kusanagi for the two-screen and Windows checks.
 - 2026-12-11: Owner's checks passed on Kusanagi (two 4K screens at 150%, 2560 x 1440 each in app units): caption buttons blend in with dark, light and a Windows contrast theme; the window drags by its title bar; Study detaches to the second screen and both windows return to their screens after a relaunch; closing Study docks it back and closing the main window quits; full screen from the button and F11; command bar keys; chart and watchlist filled from Massive with a real key. `npm run check` passes on Kusanagi. Phase 1 complete and merged to `main`.
+- 2026-12-11: Phase 2 started on Kusanagi. Tastytrade's API checked: OAuth only since 2026-02-11, and the sandbox serves no usable market data. Owner decisions: market data, accounts and positions come from production through a read-only OAuth client; orders stay on the sandbox first. Our own small Tastytrade client instead of the official SDK.
 
 ## Decisions
 
@@ -94,15 +102,25 @@ This file is the source of truth for what has been decided and how far the build
 
 | Broker | Role | Notes |
 |---|---|---|
-| Tastytrade | First integration, full trading | Has a sandbox for testing orders |
+| Tastytrade | First integration, full trading | Market data, accounts and positions from production through a read-only client; orders tested on the sandbox |
 | Charles Schwab | Second, full trading | Developer-app approval takes days; re-login every 7 days |
 | Webull | Third | Official API needs an application; option-order coverage not yet confirmed |
 | Robinhood | CSV import only | No official stock or options API known; not re-checked on 2026-12-11 |
 | Alpaca | Paper account for testing orders | |
 
+Tastytrade, checked 2026-12-11 ([OAuth](https://developer.tastytrade.com/docs/authentication/oauth2.md), [sandbox](https://developer.tastytrade.com/docs/sandbox.md), [release notes](https://developer.tastytrade.com/docs/release-notes.md), [streaming](https://developer.tastytrade.com/docs/concepts/streaming.md), [rate limits](https://developer.tastytrade.com/docs/guides/rate-limits-and-backoff.md)):
+
+- **Production and read-only by owner decision (2026-12-11).** Market data, accounts and positions come from the owner's production account through an OAuth client created with only the `read` scope, so that client cannot place orders. Orders go through a separate sandbox client first (phase 4). Every connection carries its environment, so the two cannot be confused.
+- **OAuth only.** Password sessions (`POST /sessions`) were switched off on 2026-02-11. A personal OAuth client works only on its owner's account and needs no approval; granting `read` or `trade` needs 2FA on the account. The client secret is shown once; the refresh token does not expire and is not rotated. Both are stored in the keychain on each machine. Access tokens last 15 minutes and stay in memory, as do the 24-hour quote tokens.
+- **Sandbox** (`api.cert.tastyworks.com`) has its own OAuth app; tokens do not work across environments. It serves no REST market data (HTTP 502) and documents no streaming bars or greeks. Trades and positions are wiped every 24 hours, and its account streamer has refused every connect since 2026-09-30.
+- **Market data** streams over DXLink: `GET /api-quote-tokens` gives the websocket URL and token. Quotes, trades, summaries, greeks and candles; candles are subscribed with a start time and arrive up to now, then keep updating. Chains come from REST (`/option-chains/{symbol}/nested`) and carry no prices or greeks. DXLink needs a fully onboarded customer; REST quotes need a funded account.
+- **Limits:** 5 streaming connections per login, 100 candle subscriptions and 25,000 subscriptions per connection. Repeated failed logins block the IP for about 8 hours, so a failed login is never retried automatically.
+- **Our own client.** REST over `fetch` and DXLink over Node's `WebSocket`, not the official `@tastytrade/api` SDK: last updated May 2026, its README still shows the removed password login, and it has open bugs in candle subscriptions and disconnecting.
+- Orders will need the `Accept-Version: 20261012` header; version 20250813 goes away on or after 2027-04-12.
+
 ### Data
 
-- Live quotes, intraday bars, option chains and greeks come from the broker streams.
+- Live quotes, intraday bars, option chains and greeks come from the broker streams: Tastytrade production through the read-only client from phase 2.
 - Massive (formerly Polygon), Stocks Basic plan: daily history and reference data, cached in SQLite. Checked 2026-12-11 ([plans](https://massive.com/stocks), [request limit](https://massive.com/knowledge-base/article/what-is-the-request-limit-for-massives-restful-apis), [publication time](https://massive.com/knowledge-base/article/on-the-free-basic-plan-when-can-i-pull-the-previous-trading-days-data)): free, 5 requests a minute (HTTP 429 beyond that), 2 years of history, end of day only, with a session's bars available from 8:15 p.m. ET (HTTP 403 before then); no snapshots, WebSockets, trades or quotes, and options are a separate product.
 - Massive REST is `https://api.massive.com` with the key in an `Authorization: Bearer` header. Daily bars come from [`/v2/aggs/ticker/{symbol}/range/1/day/{from}/{to}`](https://massive.com/docs/rest/stocks/aggregates/custom-bars.md); [`/v2/aggs/grouped/locale/us/market/stocks/{date}`](https://massive.com/docs/rest/stocks/aggregates/daily-market-summary.md) returns one day for every stock in one request. Since 2026-12-07 a daily bar's `t` is 9:00 p.m. ET the evening before its date, when the overnight session opens.
 - FRED for macro data.
@@ -154,7 +172,7 @@ Gaps found in Phase 1 that do not block the merge:
 
 ### Phase 2: Tastytrade and live data
 
-- [ ] Sandbox login, tokens in the keychain
+- [ ] Tastytrade login through the read-only production client, with the client secret and refresh token in the keychain
 - [ ] Streaming quotes and intraday bars
 - [ ] Option chains and greeks
 - [ ] Accounts and positions
@@ -208,7 +226,8 @@ Gaps found in Phase 1 that do not block the merge:
 These can only be done by the account holder.
 
 - [ ] Schwab: apply for a developer app
-- [ ] Tastytrade: create a sandbox account
+- [ ] Tastytrade: turn on 2FA, create a production OAuth client with only the `read` scope, and create a grant for it. The client secret and refresh token are pasted into Alyson's settings on each machine, never into chat or the repo. Needed for phase 2.
+- [ ] Tastytrade: create a sandbox account and its own OAuth client (before phase 4)
 - [ ] Alpaca: open a paper account and generate keys
 - [ ] Webull: submit the API application
 - [ ] worldmonitor: get an API key or decide to self-host (before phase 6)
