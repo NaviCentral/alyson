@@ -8,12 +8,10 @@ This file is the source of truth for what has been decided and how far the build
 
 - **Current phase:** 2 (Tastytrade and live data), in progress. Phase 1 is complete and merged to `main`.
 - **Branch:** `phase-2-tastytrade`
-- **Next step:** the owner's checks on Kusanagi passed for the 1D and 5D charts, `SPY C 5D OVER`, `SPY OC` and the Positions panel. Still to do before the merge to `main`:
-  - On Kusanagi, an alert at a level the price is already past fires a desktop notification at once and lands in the alert log. The two rules from the first try (SPY above 704 and above 706) are still on, so on the next start "above 704" should fire straight away while SPY's last trade is above it.
+- **Next step:** the owner's checks on Kusanagi passed for the 1D and 5D charts, `SPY C 5D OVER`, `SPY OC`, the Positions panel and alerts. Still to do before the merge to `main`:
+  - On Kusanagi, after a restart, SPY shows 705.70 tagged AH, +0.06% from Friday's 705.29 close, and hovering the price says it was reported after hours.
   - The same checks on Willow, and CI green on both systems.
-  - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now.
-
-  Tick the alert box when its check passes.
+  - On a weekday, the watchlist and chart header show the latest trade from any session, tagged PRE, AH or OVN outside regular hours, with the change from the last regular close. The title bar names the session trading now. Start the app with `ALYSON_FEED_LOG` set (CLAUDE.md, Commands) to see the flags and times the stream sends.
 
 ### Log
 
@@ -36,6 +34,7 @@ This file is the source of truth for what has been decided and how far the build
 - 2026-12-11: Streams Q, P, O, V and A merged into `phase-2-tastytrade` (315 tests). First run against Tastytrade's live stream on Kusanagi: quotes arrive over DXLink. After the close the stream moves to the next day, so its previous close becomes the latest session's own close; quotes now carry the sessions their prices belong to, and one rule shows the live trade in regular hours and otherwise the latest close against the close before it. A window joining a subscription that is already running now gets the latest values at once instead of waiting for the next change.
 - 2026-12-11: Owner's checks on Kusanagi passed for charts, the session overlay, the option chain and positions. Alerts did not fire: a rule set while the price was already past its level waited for a crossing, and after the close no trade came to make one. A rule now fires as soon as the price is at or past its level, checked against the quote already held when the rule is set; checked end to end in the built app with the synthetic feed. Owner decision: alerts watch every session, after hours and overnight included, because US trading now runs 23/5.
 - 2026-12-11: Owner decision: the watchlist and chart header show the latest trade from any session with a tag for its session. The stream now also subscribes to TradeETH, quotes carry the time of their last trade, and the change is measured from the last regular close before that trade. The title bar names the session trading now. Checked in a capture with synthetic after-hours trades; still to be seen on Tastytrade's stream on a weekday.
+- 2026-12-11: Owner's alert check passed on Kusanagi: "SPY above 704" fired at once. The AH tag did not show. Added the trade's time to the hover text over a streamed price, and `ALYSON_FEED_LOG` to write the stream's raw trade and summary events to a file. The log showed that TradeETH sent nothing, and that Trade carried the after-hours trades with `extendedTradingHours` set but times inside regular hours (15:52:11 for SPY and six other stocks, 15:59:59 for three more). Quotes now keep that flag, a flagged trade timed in regular hours or between sessions counts as after hours, and its change is measured from that day's close.
 
 ## Decisions
 
@@ -179,7 +178,7 @@ Gaps found in Phase 1 that do not block the merge:
 - [x] Option chains and greeks
 - [x] Accounts and positions
 - [x] Session-overlay charts with derived lines (the "last 5 days overlaid with a median line" example)
-- [ ] Alert engine for price and level rules, desktop notifications, alert log
+- [x] Alert engine for price and level rules, desktop notifications, alert log
 
 ### Phase 3: Natural language and macros
 
@@ -240,7 +239,7 @@ These can only be done by the account holder.
 - ESLint 9 is deprecated, but ESLint 10 has to wait until `eslint-plugin-react` supports it (7.37.5 does not).
 - `npm audit` reports 12 findings (11 moderate, 1 high, `tar`), all in `electron-builder`'s own dependencies, which run only while building installers. None ship in the app (`npm audit --omit=dev` is clean). The `tar` fix needs `tar` 8, which `electron-builder` 26 does not accept. Recheck when `electron-builder` 27 is stable.
 - Installers are unsigned for now, which means a one-time warning at install. Revisit if that becomes a nuisance.
-- dxFeed's specification puts regular-hours trades in Trade and extended-hours ones in TradeETH, but an after-hours price seemed to arrive in Trade on 2026-12-11. Quotes now take whichever of the two traded last, by trade time. Check on a weekday that pre-market, after-hours and overnight trades all arrive and are tagged; overnight trades might come through neither.
+- dxFeed's specification puts regular-hours trades in Trade and extended-hours ones in TradeETH, but on Tastytrade after midnight on 2026-12-12 TradeETH sent nothing and Trade carried the after-hours trades, flagged by `extendedTradingHours` and timed inside regular hours. Check on a weekday, with `ALYSON_FEED_LOG` set, whether pre-market, after-hours and overnight trades arrive with times in their own sessions, whether TradeETH ever sends anything, and whether regular-hours trades are flagged false.
 - Repeating alerts have no cooldown, so a choppy price can fire one several times a minute.
 - A repeating alert still past its level fires again each time the app starts, because the engine's state is not saved.
 - The overlay's median includes today's unfinished session, so it jumps where today's bars end. Leave today out of the median, or keep it?

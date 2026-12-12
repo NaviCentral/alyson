@@ -70,7 +70,8 @@ describe('Quote merging', () => {
     price: 199.51,
     size: 50,
     dayVolume: 9e6,
-    time: TIME - 60_000
+    time: TIME - 60_000,
+    extendedTradingHours: false
   }
   const summary = {
     eventType: 'Summary',
@@ -98,6 +99,7 @@ describe('Quote merging', () => {
       last: 199.51,
       lastSize: 50,
       lastTime: TIME - 60_000,
+      lastExtended: false,
       dayVolume: 9e6,
       dayOpen: 197,
       dayHigh: 201,
@@ -124,6 +126,13 @@ describe('Quote merging', () => {
       last: 199.8,
       dayVolume: 9.1e6
     })
+  })
+
+  it('keeps whether the stream flags the last trade as outside regular hours', () => {
+    const late = mergeQuote(undefined, { ...trade, extendedTradingHours: true }, TIME)!
+    expect(late.lastExtended).toBe(true)
+    const unflagged = { ...trade, extendedTradingHours: 'NaN' }
+    expect(mergeQuote(undefined, unflagged, TIME)!.lastExtended).toBeNull()
   })
 
   it('takes a trade with no time only while it has no timed one', () => {

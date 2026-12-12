@@ -1,5 +1,5 @@
 import { dateToTime } from '../../../shared/market'
-import { SESSION_NAMES, type SessionPrice } from '../../../shared/quotes'
+import { SESSION_NAMES, tradingSession, type SessionPrice } from '../../../shared/quotes'
 
 const decimals = (digits: number): Intl.NumberFormat =>
   new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
@@ -44,10 +44,13 @@ const TRADE_TIME = new Intl.DateTimeFormat('en-US', {
 // The hover text for a streamed price: when it traded, in which session, and what its change is
 // measured from.
 export function describeTrade({ time, session, base, baseDate }: SessionPrice): string {
+  // A trade done in one session and reported in another, as tradeSession counts it.
+  const reported = time !== null && session !== 'regular' && session !== tradingSession(time)
+  const name = session ? SESSION_NAMES[session].toLowerCase() : 'outside the trading sessions'
   const when =
     time === null
       ? 'The stream does not say when this traded'
-      : `Last trade ${TRADE_TIME.format(time)} ET, ${session ? SESSION_NAMES[session].toLowerCase() : 'outside the trading sessions'}`
+      : `Last trade ${TRADE_TIME.format(time)} ET, ${reported ? 'reported ' : ''}${name}`
   const from =
     base === null
       ? null

@@ -44,6 +44,17 @@ export function tradingSession(ms: number): TradingSession | null {
   return day === 5 ? null : 'overnight'
 }
 
+// The session a trade belongs to, from its time and, when the source gives it, its flag for
+// extended hours. A flagged trade timed in regular hours or between sessions counts as after
+// hours: on Tastytrade on 2026-12-11 the last trades after hours were flagged but timed 15:52 and
+// 15:59, as trades done before the close and reported after it would be.
+export function tradeSession(time: number, extended?: boolean | null): TradingSession | null {
+  const session = tradingSession(time)
+  if (extended == null) return session
+  if (!extended) return 'regular'
+  return session === 'regular' || session === null ? 'after' : session
+}
+
 export interface SessionPrice {
   price: number
   // The last regular-hours close before the trade, the session it closed, and the change from
@@ -51,8 +62,8 @@ export interface SessionPrice {
   base: number | null
   baseDate: string | null
   change: number | null
-  // When it traded, and the session that was; both null when the quote does not say. The session
-  // is also null for a trade stamped outside every session.
+  // When it traded, and its session as tradeSession counts it; both null when the quote does not
+  // say. The session is also null for an unflagged trade timed outside every session.
   time: number | null
   session: TradingSession | null
   // True while that session is still trading.
@@ -89,17 +100,18 @@ export function sessionPrice(
   const known = new Map(closes)
   if (quote.prevCloseDate && prevClose !== null) known.set(quote.prevCloseDate, prevClose)
   if (quote.dayDate && quote.dayClose != null) known.set(quote.dayDate, quote.dayClose)
+  const session = tradeSession(lastTime, quote.lastExtended)
   // A session's close counts once it ended before the trade: earlier days, or the trade's own
-  // day for a trade after 16:00.
+  // day for a trade after 16:00 or counted as after hours.
   const traded = easternParts(lastTime)
+  const afterClose = traded.minute >= CLOSE || session === 'after'
   let baseDate: string | null = null
   for (const date of known.keys()) {
-    const ended = date < traded.date || (date === traded.date && traded.minute >= CLOSE)
+    const ended = date < traded.date || (date === traded.date && afterClose)
     if (ended && (baseDate === null || date > baseDate)) baseDate = date
   }
   // A previous close the source does not date (the synthetic feed) is taken as the one before.
   const base = baseDate === null ? (quote.prevCloseDate ? null : prevClose) : known.get(baseDate)!
-  const session = tradingSession(lastTime)
   return {
     price: last,
     base,

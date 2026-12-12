@@ -104,8 +104,10 @@ export interface Quote {
   // The latest trade in any session: pre-market, regular, after hours or overnight.
   last: number | null
   lastSize: number | null
-  // When that trade happened; absent when the source does not say.
+  // When that trade happened, and whether the source flags it as outside regular hours; absent
+  // when the source does not say.
   lastTime?: number | null
+  lastExtended?: boolean | null
   dayVolume: number | null
   dayOpen: number | null
   dayHigh: number | null

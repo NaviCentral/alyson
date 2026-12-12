@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Quote } from './broker'
-import { sessionPrice, tradingSession } from './quotes'
+import { sessionPrice, tradeSession, tradingSession } from './quotes'
 
 const quote = (fields: Partial<Quote>): Quote => ({
   symbol: 'SPY',
@@ -60,22 +60,27 @@ describe('sessionPrice', () => {
     expect(result!.change).toBeCloseTo(0.0581, 3)
   })
 
-  it('keeps the after-hours trade and its base once the stream has moved to the next day', () => {
-    // As seen on Tastytrade at 8:30 p.m. Eastern on Friday 2026-12-11: the stream's day was
-    // already Monday, with Friday's close as the previous close.
+  it('counts a trade flagged as extended but timed before the close as after hours', () => {
+    // As seen on Tastytrade just after midnight Eastern on Saturday 2026-12-12: the stream's day
+    // was already Monday, with Friday's close as the previous close, and the last trade was
+    // flagged as extended hours but timed 15:52:11.
     const q = quote({
       last: 705.7,
-      lastTime: at('2026-12-11', '19:58'),
+      lastTime: Date.parse('2026-12-11T15:52:11-05:00'),
+      lastExtended: true,
       dayDate: '2026-12-14',
       prevClose: 705.29,
       prevCloseDate: '2026-12-11'
     })
-    expect(sessionPrice(q, at('2026-12-11', '20:30'), history)).toMatchObject({
+    const result = sessionPrice(q, at('2026-12-12', '00:22'), history)
+    expect(result).toMatchObject({
       price: 705.7,
       base: 705.29,
+      baseDate: '2026-12-11',
       session: 'after',
       live: false
     })
+    expect(result!.change).toBeCloseTo(0.0581, 3)
   })
 
   it('measures pre-market and overnight trades from the last close before them', () => {
@@ -168,5 +173,23 @@ describe('tradingSession', () => {
       ['2026-12-13', '20:00', 'overnight']
     ]
     for (const [date, time, session] of cases) expect(tradingSession(at(date, time))).toBe(session)
+  })
+})
+
+describe('tradeSession', () => {
+  it('follows the extended-hours flag where the source gives one', () => {
+    const cases: [string, string, boolean | null, ReturnType<typeof tradeSession>][] = [
+      ['2026-12-11', '15:52', null, 'regular'],
+      ['2026-12-11', '15:52', true, 'after'],
+      ['2026-12-11', '16:00', false, 'regular'],
+      ['2026-12-11', '20:01', true, 'after'],
+      ['2026-12-12', '12:00', true, 'after'],
+      ['2026-12-12', '12:00', null, null],
+      ['2026-12-14', '08:00', true, 'pre'],
+      ['2026-12-15', '02:00', true, 'overnight']
+    ]
+    for (const [date, time, extended, session] of cases) {
+      expect(tradeSession(at(date, time), extended)).toBe(session)
+    }
   })
 })

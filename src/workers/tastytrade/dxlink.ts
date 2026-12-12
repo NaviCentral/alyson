@@ -21,9 +21,10 @@ export const AGGREGATION_PERIOD = 0.1
 // COMPACT rows arrive in that order.
 export const EVENT_FIELDS: Record<string, readonly string[]> = {
   Quote: ['eventType', 'eventSymbol', 'bidPrice', 'askPrice', 'bidSize', 'askSize'],
-  // dxFeed's Trade carries regular-hours trades and TradeETH extended-hours ones (dxLink
-  // asyncapi.yml, TradeEvent and TradeETHEvent); a quote keeps whichever traded last.
-  // extendedTradingHours says which session the last trade came from.
+  // dxFeed documents Trade as regular hours and TradeETH as extended hours (dxLink asyncapi.yml,
+  // TradeEvent and TradeETHEvent), and a quote keeps whichever traded last. On Tastytrade on
+  // 2026-12-11 TradeETH sent nothing and Trade carried the after-hours trades, flagged by
+  // extendedTradingHours.
   Trade: ['eventType', 'eventSymbol', 'price', 'size', 'dayVolume', 'time', 'extendedTradingHours'],
   TradeETH: ['eventType', 'eventSymbol', 'price', 'size', 'time', 'extendedTradingHours'],
   Summary: [
@@ -159,7 +160,14 @@ function lastTrade(event: FeedEvent, old: Quote | undefined): Partial<QuoteField
   const at = num(event.time) || null
   const held = old?.lastTime ?? null
   const later = at === null ? held === null : held === null || at >= held
-  return price !== null && later ? { last: price, lastSize: num(event.size), lastTime: at } : {}
+  if (price === null || !later) return {}
+  const extended = event.extendedTradingHours
+  return {
+    last: price,
+    lastSize: num(event.size),
+    lastTime: at,
+    lastExtended: typeof extended === 'boolean' ? extended : null
+  }
 }
 
 function quoteFields(event: FeedEvent, old: Quote | undefined): Partial<QuoteFields> | null {
