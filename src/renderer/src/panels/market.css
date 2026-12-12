@@ -141,6 +141,10 @@
   color: var(--text-1);
 }
 
+.chart-actions.tight .seg button {
+  padding: 0.4em 0.5em;
+}
+
 .chart-actions .seg button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-ink);
@@ -196,6 +200,48 @@
   background: var(--down);
 }
 
+/* Lines across overlaid sessions: in the contrasting derived colour, the mean dashed. */
+.chart-legend .swatch.across {
+  width: 1.15rem;
+  height: 0.2rem;
+  border-radius: 1px;
+  background: var(--series-derived);
+}
+
+.chart-legend .swatch.across.mean {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--series-derived) 0 0.3rem,
+    transparent 0.3rem 0.45rem
+  );
+}
+
+.chart-legend .legend-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  border: 0;
+  padding: 0.25em 0.5em;
+  margin: -0.25em -0.1em;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-1);
+  font: inherit;
+  transition: color var(--motion) ease;
+}
+
+.chart-legend .legend-toggle:hover {
+  background: var(--surface-2);
+}
+
+.chart-legend .legend-toggle[aria-pressed='false'] {
+  color: var(--text-3);
+}
+
+.chart-legend .legend-toggle[aria-pressed='false'] .swatch {
+  opacity: 0.35;
+}
+
 /* Chart body */
 
 .chart-body {
@@ -241,6 +287,31 @@
 .readout-line i {
   color: inherit;
   opacity: 0.8;
+}
+
+.readout-session {
+  display: inline-flex;
+  align-items: center;
+}
+
+.readout-session .swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.4em;
+  border-radius: 2px;
+}
+
+.readout-session.latest {
+  font-weight: 500;
+}
+
+.readout-session.latest i {
+  color: var(--text-2);
+}
+
+.readout-across i {
+  color: var(--text-1);
+  font-weight: 500;
 }
 
 /* Watchlist */

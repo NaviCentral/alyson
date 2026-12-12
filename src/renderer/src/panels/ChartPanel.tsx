@@ -5,26 +5,52 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type CSSProperties,
   type RefObject
 } from 'react'
-import { DEFAULT_CHART, type ChartSpec, type ChartStyle, type Range } from '../../../shared/chart'
+import type { LinkState } from '../../../shared/broker'
+import {
+  DEFAULT_CHART,
+  chartChange,
+  intradayRange,
+  type ChartChange,
+  type ChartSpec,
+  type ChartStyle,
+  type Range,
+  type SessionLine
+} from '../../../shared/chart'
+import { easternParts } from '../../../shared/market'
+import { lookbackSessions, sessionsStart } from '../../../shared/sessions'
+import { useCandles, useQuotes } from '../broker/market'
+import { describeLink, useBrokerStatus } from '../broker/status'
 import { PanelHeader } from '../layout/PanelHeader'
 import { dispatch, useAppState, useWindow } from '../store'
 import {
-  ChartView,
-  chartData,
+  dailyData,
+  formatIntradayTime,
+  formatOverlayTime,
+  indexAt,
+  intradayData,
   lookbackFor,
   plotLabel,
   seriesVar,
-  type ChartData
-} from './chartView'
+  sessionLabel,
+  sessionSlot,
+  sessionTitle,
+  type ChartData,
+  type OverlayData,
+  type TimelineData
+} from './chartData'
+import { ChartView } from './chartView'
 import { formatPrice, formatSession, formatSigned, formatVolume, percentChange } from './format'
 import { MarketEmpty } from './MarketEmpty'
 import type { PanelProps } from './registry'
-import { describeStatus, emptyMessage, useDailyBars } from './useDailyBars'
+import { describeStatus, emptyMessage, useDailyBars, type EmptyMessage } from './useDailyBars'
 import './market.css'
 
-const RANGE_BUTTONS: Range[] = ['1M', '3M', '6M', '1Y', '5Y']
+const RANGE_BUTTONS: Range[] = ['1D', '5D', '1M', '3M', '6M', '1Y', '5Y']
+
+const LINE_NAMES: Record<SessionLine, string> = { median: 'Median', mean: 'Mean' }
 
 interface Signal<T> {
   get(): T
@@ -49,25 +75,47 @@ function signal<T>(initial: T): Signal<T> {
   }
 }
 
-// The header shares one row with the tab strip, so as the panel narrows it drops, in order, the
-// legend (the readout names the lines too), the style buttons and the change. Widths are in em.
-const FOLDS = [72, 54, 44]
+// The header shares one row with the tab strip, so as its room narrows it drops, in order: an
+// overlay's session dates (the readout names them too), the legend, the style buttons, the
+// change, the overlay button (OVER still works), and then tightens the range buttons. Widths are
+// in em beside the tabs, measured with every range button and five sessions.
+const FOLDS = [70, 52, 46, 36, 32]
+const OVERLAY_FOLDS = [89, ...FOLDS]
 
-function useFold(element: RefObject<HTMLElement | null>): number {
+// How many of the header's items have been dropped, as listed above.
+function useFold(element: RefObject<HTMLElement | null>, overlaid: boolean): number {
   const textSize = useAppState((s) => s.textSize)
   const [fold, setFold] = useState(0)
   useLayoutEffect(() => {
     const el = element.current!
+    // The panel's tab group may hold other panels, whose tabs take part of the header's row.
+    const head = el.closest('.panel')?.querySelector('.panel-head')
+    const tabs = head?.querySelector('.panel-tabs')
+    const folds = overlaid ? OVERLAY_FOLDS : FOLDS
     const measure = (): void => {
-      const em = el.clientWidth / parseFloat(getComputedStyle(el).fontSize)
-      setFold(FOLDS.filter((width) => em < width).length)
+      const room = (head?.clientWidth ?? el.clientWidth) - (tabs?.scrollWidth ?? 0)
+      const em = room / parseFloat(getComputedStyle(el).fontSize)
+      // Without an overlay there are no session dates to drop.
+      setFold(folds.filter((width) => em < width).length + (overlaid ? 0 : 1))
     }
     const observer = new ResizeObserver(measure)
     observer.observe(el)
+    if (tabs) observer.observe(tabs)
     measure()
     return () => observer.disconnect()
-  }, [element, textSize])
+  }, [element, textSize, overlaid])
   return fold
+}
+
+// Today's date in New York, checked each minute. Candle requests start from it, so they change
+// once a day rather than on every render.
+function useEasternDate(): string {
+  const [date, setDate] = useState(() => easternParts(Date.now()).date)
+  useEffect(() => {
+    const timer = setInterval(() => setDate(easternParts(Date.now()).date), 60_000)
+    return () => clearInterval(timer)
+  }, [])
+  return date
 }
 
 function ChartCanvas({
@@ -75,7 +123,7 @@ function ChartCanvas({
   onHover
 }: {
   data: ChartData | null
-  onHover: (index: number | null) => void
+  onHover: (time: number | null) => void
 }): React.JSX.Element {
   const container = useRef<HTMLDivElement>(null)
   const view = useRef<ChartView | null>(null)
@@ -118,22 +166,30 @@ function ChartCanvas({
   return <div className="chart-canvas" ref={container} />
 }
 
-function Readout({
+// The session `back` sessions before the latest, in its colour and opacity.
+function sessionStyle(back: number): CSSProperties {
+  const slot = sessionSlot(back)
+  return { background: `var(--series-${slot})`, opacity: `var(--series-opacity-${slot})` }
+}
+
+function TimelineReadout({
   data,
   hover
 }: {
-  data: ChartData
+  data: TimelineData
   hover: Signal<number | null>
 }): React.JSX.Element {
   const hovered = useSyncExternalStore(hover.subscribe, hover.get)
-  const last = data.bars.length - 1
-  const i = hovered !== null && hovered >= 0 && hovered <= last ? hovered : last
+  const found = hovered === null ? -1 : indexAt(data.bars, hovered)
+  const i = found >= 0 ? found : data.bars.length - 1
   const bar = data.bars[i]
   const before = i > 0 ? data.bars[i - 1].close : data.previousClose
   const change = before ? percentChange(bar.close, before) : null
   return (
     <div className="chart-readout num" aria-live="off">
-      <span className="readout-date">{formatSession(bar.time)}</span>
+      <span className="readout-date">
+        {data.kind === 'daily' ? formatSession(bar.time) : `${formatIntradayTime(bar.time)} ET`}
+      </span>
       <span>
         <i>O</i>
         {formatPrice(bar.open)}
@@ -170,6 +226,51 @@ function Readout({
   )
 }
 
+// Each session's close at the time of day under the crosshair, or at the latest bar's time.
+function OverlayReadout({
+  data,
+  hover
+}: {
+  data: OverlayData
+  hover: Signal<number | null>
+}): React.JSX.Element {
+  const hovered = useSyncExternalStore(hover.subscribe, hover.get)
+  const time = hovered ?? data.sessions.at(-1)!.bars.at(-1)!.time
+  const valueAt = (points: readonly { time: number }[]): number => {
+    const i = indexAt(points, time)
+    return i >= 0 && points[i].time === time ? i : -1
+  }
+  return (
+    <div className="chart-readout num" aria-live="off">
+      <span className="readout-date">{formatOverlayTime(time)} ET</span>
+      {data.sessions.map((session, i) => {
+        const back = data.sessions.length - 1 - i
+        const j = valueAt(session.bars)
+        return (
+          <span
+            key={session.date}
+            className={`readout-session${back === 0 ? ' latest' : ''}`}
+            title={sessionTitle(session.date)}
+          >
+            <span className="swatch" style={sessionStyle(back)} />
+            <i>{sessionLabel(session.date)}</i>
+            {j >= 0 ? formatPrice(session.bars[j].close) : '–'}
+          </span>
+        )
+      })}
+      {data.lines.map((line) => {
+        const j = valueAt(line.points)
+        return (
+          <span key={line.kind} className="readout-across">
+            <i>{LINE_NAMES[line.kind]}</i>
+            {j >= 0 ? formatPrice(line.points[j].value) : '–'}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
 function Legend({ spec }: { spec: ChartSpec }): React.JSX.Element {
   return (
     <div className="chart-legend">
@@ -195,6 +296,114 @@ function Legend({ spec }: { spec: ChartSpec }): React.JSX.Element {
   )
 }
 
+// Names each session by date, and switches the lines across them on and off.
+function OverlayLegend({
+  data,
+  dates,
+  across,
+  onAcross
+}: {
+  data: OverlayData
+  dates: boolean
+  across: SessionLine[]
+  onAcross: (across: SessionLine[]) => void
+}): React.JSX.Element {
+  return (
+    <div className="chart-legend">
+      {dates &&
+        data.sessions.map((session, i) => (
+          <span key={session.date} title={sessionTitle(session.date)}>
+            <i className="swatch line" style={sessionStyle(data.sessions.length - 1 - i)} />
+            {sessionLabel(session.date)}
+          </span>
+        ))}
+      {(Object.keys(LINE_NAMES) as SessionLine[]).map((kind) => {
+        const on = across.includes(kind)
+        return (
+          <button
+            key={kind}
+            type="button"
+            className="legend-toggle"
+            aria-pressed={on}
+            title={`${LINE_NAMES[kind]} across sessions at each time of day`}
+            onClick={() => onAcross(on ? across.filter((k) => k !== kind) : [...across, kind])}
+          >
+            <i className={`swatch across ${kind}`} />
+            {LINE_NAMES[kind]}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// The symbol, its latest price and the change on the session, live from the stream when a quote
+// has arrived. Its own component, so a quote re-renders only the header.
+function ChartQuote({
+  symbol,
+  data,
+  status,
+  statusKind,
+  showChange
+}: {
+  symbol: string | null
+  data: ChartData | null
+  status: string | null
+  statusKind: string
+  showChange: boolean
+}): React.JSX.Element {
+  const quote = useQuotes(symbol ? [symbol] : [])[symbol ?? '']
+  const last = quote?.last ?? data?.last ?? null
+  const base = quote?.prevClose ?? data?.base ?? null
+  const change =
+    last !== null && base ? { points: last - base, percent: percentChange(last, base) } : null
+  return (
+    <span className="chart-quote">
+      <strong>{symbol ?? 'No symbol'}</strong>
+      {last !== null && <span className="chart-last num">{formatPrice(last)}</span>}
+      {change && showChange && (
+        <span className={`num delta ${change.points >= 0 ? 'pos' : 'neg'}`}>
+          {formatSigned(change.points)} ({formatSigned(change.percent)}%)
+        </span>
+      )}
+      {status && (
+        <span className={`status-chip ${statusKind}`} title={status}>
+          {status}
+        </span>
+      )}
+    </span>
+  )
+}
+
+function intradayEmpty(
+  symbol: string,
+  stream: LinkState | undefined,
+  complete: boolean
+): EmptyMessage {
+  switch (stream?.state) {
+    case undefined:
+    case 'off':
+    case 'rejected':
+      return {
+        icon: 'key',
+        title: 'Not connected to Tastytrade',
+        detail: 'Intraday bars stream from Tastytrade. Sign in under Settings → Brokers.',
+        needsKey: true
+      }
+    case 'connecting':
+    case 'retrying':
+      return { icon: 'clock', title: 'Connecting to Tastytrade', detail: describeLink(stream) }
+    case 'connected':
+      return complete
+        ? {
+            icon: 'chart',
+            title: `No intraday bars for ${symbol}`,
+            detail: 'The stream has none for the last sessions.'
+          }
+        : { icon: 'clock', title: `Loading ${symbol}`, detail: 'Streaming intraday bars.' }
+  }
+}
+
 const STYLES: { style: ChartStyle; title: string; path: string }[] = [
   {
     style: 'candle',
@@ -204,58 +413,107 @@ const STYLES: { style: ChartStyle; title: string; path: string }[] = [
   { style: 'line', title: 'Line', path: 'M2.5 14.5l4.5-5 3.5 3 6.5-8' }
 ]
 
+const OVERLAY_ICON = 'M2.5 7.5l4-3 4 2.5 7-4M2.5 12l4-3 4 2.5 7-4M2.5 16.5l4-3 4 2.5 7-4'
+
 export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element {
   const spec = panel.chart ?? DEFAULT_CHART
   const focused = useWindow().focusedSymbol
   const symbol = spec.symbol ?? focused
-  const results = useDailyBars(symbol ? [symbol] : [], spec.range, lookbackFor(spec.derived), true)
-  const result = symbol ? results[symbol] : undefined
-  const data = useMemo(
-    () => (result && symbol ? chartData(result, spec, symbol) : null),
-    [result, spec, symbol]
+  const plan = intradayRange(spec)
+  const overlaid = plan !== null && spec.grouping === 'session'
+
+  const daily = useDailyBars(
+    symbol && !plan ? [symbol] : [],
+    spec.range,
+    lookbackFor(spec.derived),
+    true
+  )[symbol ?? '']
+
+  // The same request whether or not the sessions are overlaid, so switching is instant.
+  const today = useEasternDate()
+  const candles = useCandles(
+    symbol && plan
+      ? {
+          symbol,
+          period: plan.period,
+          from: sessionsStart(
+            today,
+            plan.sessions + lookbackSessions(lookbackFor(spec.derived), plan.barMinutes)
+          )
+        }
+      : null
   )
+  const stream = useBrokerStatus()?.stream
+
+  const data = useMemo(() => {
+    if (!symbol) return null
+    if (plan) {
+      return candles.bars.length
+        ? intradayData(candles.bars, candles.complete, plan.sessions, spec, symbol)
+        : null
+    }
+    return daily ? dailyData(daily, spec, symbol) : null
+  }, [symbol, plan, candles, daily, spec])
+
   const [hover] = useState(() => signal<number | null>(null))
   const root = useRef<HTMLDivElement>(null)
-  const width = useFold(root)
+  const width = useFold(root, overlaid)
 
-  const update = (chart: Partial<ChartSpec>): void =>
-    dispatch({ type: 'updateChart', key: layoutKey, panelId: panel.id, chart })
+  const change = (c: ChartChange): void =>
+    dispatch({
+      type: 'updateChart',
+      key: layoutKey,
+      panelId: panel.id,
+      chart: chartChange(c, spec)
+    })
 
-  const bars = result?.bars ?? []
-  const last = bars.at(-1)
-  const previous = bars.at(-2)
-  const change =
-    last && previous
-      ? { points: last.close - previous.close, percent: percentChange(last.close, previous.close) }
+  const hasData = data !== null && (data.kind === 'overlay' ? data.sessions : data.bars).length > 0
+  const status = plan
+    ? stream && stream.state !== 'connected'
+      ? describeLink(stream)
       : null
-  const status = result && describeStatus(result.status)
-  const empty = !symbol || (result !== undefined && bars.length === 0)
-  // A status chip takes the legend's room.
-  const fold = width + (status && last ? 1 : 0)
+    : daily && describeStatus(daily.status)
+  const statusKind = plan
+    ? stream?.state === 'rejected'
+      ? 'error'
+      : ''
+    : (daily?.status.state ?? '')
+  // A status chip takes the session dates' or legend's room.
+  const fold = width + (status && hasData ? 1 : 0)
+  const empty = !symbol
+    ? emptyMessage(null, undefined)
+    : hasData
+      ? null
+      : plan
+        ? intradayEmpty(symbol, stream, candles.complete)
+        : daily && emptyMessage(symbol, daily.status)
 
   return (
     <div className="chart-panel" ref={root}>
       <PanelHeader
         sub={
-          <span className="chart-quote">
-            <strong>{symbol ?? 'No symbol'}</strong>
-            {last && <span className="chart-last num">{formatPrice(last.close)}</span>}
-            {change && fold < 3 && (
-              <span className={`num delta ${change.points >= 0 ? 'pos' : 'neg'}`}>
-                {formatSigned(change.points)} ({formatSigned(change.percent)}%)
-              </span>
-            )}
-            {status && last && (
-              <span className={`status-chip ${result?.status.state}`} title={status}>
-                {status}
-              </span>
-            )}
-          </span>
+          <ChartQuote
+            symbol={symbol}
+            data={hasData ? data : null}
+            status={hasData ? status : null}
+            statusKind={statusKind}
+            showChange={fold < 4}
+          />
         }
       >
-        <div className="chart-actions">
-          {fold < 1 && <Legend spec={spec} />}
-          {fold < 2 && (
+        <div className={`chart-actions${fold >= 6 ? ' tight' : ''}`}>
+          {fold < 2 &&
+            (data?.kind === 'overlay' ? (
+              <OverlayLegend
+                data={data}
+                dates={fold < 1}
+                across={spec.across ?? ['median']}
+                onAcross={(across) => change({ across })}
+              />
+            ) : (
+              !overlaid && <Legend spec={spec} />
+            ))}
+          {fold < 3 && (
             <nav className="seg chart-styles" aria-label="Chart style">
               {STYLES.map(({ style, title, path }) => (
                 <button
@@ -263,7 +521,7 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
                   type="button"
                   title={title}
                   aria-pressed={spec.style === style}
-                  onClick={() => update({ style })}
+                  onClick={() => change({ style })}
                 >
                   <svg viewBox="0 0 20 20" aria-hidden="true">
                     <path d={path} />
@@ -272,13 +530,31 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
               ))}
             </nav>
           )}
+          {fold < 5 && (
+            <nav className="seg chart-styles" aria-label="Sessions">
+              <button
+                type="button"
+                title={
+                  overlaid
+                    ? 'Sessions overlaid on one time of day (NOOVER to separate)'
+                    : 'Overlay the last five sessions on one time of day (OVER)'
+                }
+                aria-pressed={overlaid}
+                onClick={() => change({ overlay: !overlaid })}
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d={OVERLAY_ICON} />
+                </svg>
+              </button>
+            </nav>
+          )}
           <nav className="seg" aria-label="Range">
             {RANGE_BUTTONS.map((range) => (
               <button
                 key={range}
                 type="button"
                 aria-pressed={spec.range === range}
-                onClick={() => update({ range })}
+                onClick={() => change({ range })}
               >
                 {range}
               </button>
@@ -288,8 +564,14 @@ export function ChartPanel({ panel, layoutKey }: PanelProps): React.JSX.Element 
       </PanelHeader>
       <div className="chart-body">
         <ChartCanvas data={data} onHover={hover.set} />
-        {data && data.bars.length > 0 && <Readout data={data} hover={hover} />}
-        {empty && <MarketEmpty message={emptyMessage(symbol, result?.status)} />}
+        {data &&
+          hasData &&
+          (data.kind === 'overlay' ? (
+            <OverlayReadout data={data} hover={hover} />
+          ) : (
+            <TimelineReadout data={data} hover={hover} />
+          ))}
+        {empty && <MarketEmpty message={empty} />}
       </div>
     </div>
   )
